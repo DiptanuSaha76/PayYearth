@@ -188,6 +188,33 @@ class Order extends Model
     }
 
     /**
+     * Describes how a paid order was confirmed, so merchants never mistake an
+     * unofficial status check or an override for a bank-verified credit.
+     *
+     *  provider_official   signed/authenticated official PG status API
+     *  provider_unofficial undocumented Paytm for Business status endpoint (not bank-verified)
+     *  manual_review       merchant confirmed a customer-submitted UTR against their bank
+     *  admin_override      platform administrator marked the order paid
+     *  sandbox             TEST simulation, never a real payment
+     */
+    public function verificationAssurance(): ?string
+    {
+        if ($this->status !== self::PAID) {
+            return null;
+        }
+
+        return match ($this->verified_by) {
+            'sandbox' => 'sandbox',
+            'admin_override' => 'admin_override',
+            'utr_review', 'manual' => 'manual_review',
+            'provider' => ($this->paymentAccount?->verificationAssurance() === 'official')
+                ? 'provider_official'
+                : 'provider_unofficial',
+            default => $this->environment === self::SANDBOX ? 'sandbox' : null,
+        };
+    }
+
+    /**
      * Shape returned by the API and sent in webhooks.
      */
     public function toApiArray(): array
@@ -199,6 +226,7 @@ class Order extends Model
             'currency' => 'INR',
             'status' => $this->status,
             'verified_by' => $this->verified_by,
+            'verification_assurance' => $this->verificationAssurance(),
             'environment' => $this->environment,
             'test' => $this->environment === self::SANDBOX,
             'utr' => $this->utr,

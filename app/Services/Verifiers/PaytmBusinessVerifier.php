@@ -3,6 +3,7 @@
 namespace App\Services\Verifiers;
 
 use App\Models\Order;
+use App\Models\PaymentAccount;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -22,7 +23,7 @@ class PaytmBusinessVerifier implements Verifier
         $order->paymentAccount?->assertLiveProviderOrder($order, 'paytm_business');
         abort_unless($order->paymentAccount, 422, 'A matching payment account is required.');
 
-        if (! (bool) config('gateway.enable_paytm_business', true)) {
+        if (! PaymentAccount::paytmBusinessEnabled()) {
             Log::info('Paytm Business verification skipped: provider disabled by policy', [
                 'order_id' => $order->order_no,
             ]);

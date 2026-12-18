@@ -2,24 +2,21 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * PayYearth ships without sample merchants, demo accounts or fake transactions.
+ *
+ * Create the first administrator with the browser installer (/install) or with
+ *   php artisan app:create-admin admin@yourdomain.com --name="Your Name"
+ * and add merchants from Admin → Merchants → Add merchant.
+ *
+ * Automated tests build their own fixtures with factories and never rely on this seeder.
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $this->command?->info('No seed data: PayYearth does not create demo accounts. Use app:create-admin to create an administrator.');
     }
 }

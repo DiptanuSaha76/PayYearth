@@ -99,13 +99,13 @@ jobs:
             "build-output"
 
           # 2. Duplicate to commit-stamped version for archival references
-          cp "build-output/upi-gateway-production.zip" "build-output/upi-gateway-main-${SHORT_SHA}.zip"
+          cp "build-output/payyearth-production.zip" "build-output/payyearth-main-${SHORT_SHA}.zip"
           (
             cd build-output
             if command -v sha256sum >/dev/null 2>&1; then
-              sha256sum "upi-gateway-main-${SHORT_SHA}.zip" > "upi-gateway-main-${SHORT_SHA}.zip.sha256"
+              sha256sum "payyearth-main-${SHORT_SHA}.zip" > "payyearth-main-${SHORT_SHA}.zip.sha256"
             else
-              shasum -a 256 "upi-gateway-main-${SHORT_SHA}.zip" > "upi-gateway-main-${SHORT_SHA}.zip.sha256"
+              shasum -a 256 "payyearth-main-${SHORT_SHA}.zip" > "payyearth-main-${SHORT_SHA}.zip.sha256"
             fi
           )
 
@@ -113,8 +113,8 @@ jobs:
         env:
           SHORT_SHA: ${{ steps.meta.outputs.short_sha }}
         run: |
-          ZIP_FILE="build-output/upi-gateway-production.zip"
-          SHA_FILE="build-output/upi-gateway-production.zip.sha256"
+          ZIP_FILE="build-output/payyearth-production.zip"
+          SHA_FILE="build-output/payyearth-production.zip.sha256"
 
           echo "Validating archive existence..."
           test -f "${ZIP_FILE}" || { echo "Archive file missing: ${ZIP_FILE}"; exit 1; }
@@ -123,9 +123,9 @@ jobs:
           echo "Verifying SHA-256 checksum..."
           cd build-output
           if command -v sha256sum >/dev/null 2>&1; then
-            sha256sum -c "upi-gateway-production.zip.sha256"
+            sha256sum -c "payyearth-production.zip.sha256"
           else
-            shasum -a 256 -c "upi-gateway-production.zip.sha256"
+            shasum -a 256 -c "payyearth-production.zip.sha256"
           fi
           cd ..
 
@@ -177,7 +177,7 @@ jobs:
             echo "" >> "$GITHUB_STEP_SUMMARY"
             echo "| Property | Value |" >> "$GITHUB_STEP_SUMMARY"
             echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
-            echo "| **Package File** | \`upi-gateway-production.zip\` |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| **Package File** | \`payyearth-production.zip\` |" >> "$GITHUB_STEP_SUMMARY"
             echo "| **Size** | \`${PKG_SIZE}\` |" >> "$GITHUB_STEP_SUMMARY"
             echo "| **Member Count** | ${TOTAL_FILES} files |" >> "$GITHUB_STEP_SUMMARY"
             echo "| **Target Commit** | \`${SHORT_SHA}\` |" >> "$GITHUB_STEP_SUMMARY"
@@ -193,14 +193,14 @@ jobs:
           echo "Simulating GitHub main branch archive export..."
           ARCHIVE_DIR=$(mktemp -d)
           ARCHIVE_ZIP="${ARCHIVE_DIR}/main.zip"
-          git archive HEAD --format=zip --prefix=upi-gateway-main/ -o "${ARCHIVE_ZIP}"
+          git archive HEAD --format=zip --prefix=payyearth-main/ -o "${ARCHIVE_ZIP}"
 
           python3 tests/Hosting/check_package.py "${ARCHIVE_ZIP}"
 
           echo "Extracting main branch archive into sandbox..."
           EXTRACT_DIR=$(mktemp -d)
           unzip -q "${ARCHIVE_ZIP}" -d "${EXTRACT_DIR}"
-          ROOT="${EXTRACT_DIR}/upi-gateway-main"
+          ROOT="${EXTRACT_DIR}/payyearth-main"
 
           echo "Asserting required files and dependencies in main branch archive..."
           test -f "${ROOT}/vendor/autoload.php" || { echo "Missing vendor/autoload.php in main branch archive"; exit 1; }
@@ -245,7 +245,7 @@ jobs:
       - name: Upload production package artifact
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         with:
-          name: upi-gateway-main-${{ steps.meta.outputs.short_sha }}
+          name: payyearth-main-${{ steps.meta.outputs.short_sha }}
           path: |
             build-output/*.zip
             build-output/*.sha256
@@ -277,7 +277,7 @@ jobs:
           "/usr/sbin/php-fpm${{ matrix.php }}" -v
       - uses: actions/download-artifact@v4
         with:
-          name: upi-gateway-main-${{ needs.build.outputs.short_sha }}
+          name: payyearth-main-${{ needs.build.outputs.short_sha }}
           path: package-hosting
       - name: Install locked browser test dependencies
         run: |
@@ -294,12 +294,12 @@ jobs:
           TEST_BROWSER_MODULE: tests/Hosting/browser/node_modules/playwright
           TEST_MYSQL_CONTAINER: '1'
         run: |
-          git archive HEAD --format=zip --prefix=upi-gateway-main/ -o package-hosting/main.zip
-          python3 tests/Hosting/check_package.py package-hosting/main.zip package-hosting/upi-gateway-production.zip
+          git archive HEAD --format=zip --prefix=payyearth-main/ -o package-hosting/main.zip
+          python3 tests/Hosting/check_package.py package-hosting/main.zip package-hosting/payyearth-production.zip
           TEST_PACKAGE=package-hosting/main.zip python3 tests/Hosting/verify_nginx.py
-          TEST_PACKAGE=package-hosting/upi-gateway-production.zip python3 tests/Hosting/verify_nginx.py
+          TEST_PACKAGE=package-hosting/payyearth-production.zip python3 tests/Hosting/verify_nginx.py
           TEST_PACKAGE=package-hosting/main.zip python3 tests/Hosting/verify_mysql_installer.py
-          TEST_PACKAGE=package-hosting/upi-gateway-production.zip python3 tests/Hosting/verify_mysql_installer.py
+          TEST_PACKAGE=package-hosting/payyearth-production.zip python3 tests/Hosting/verify_mysql_installer.py
 
   publish-release:
     name: Publish Production Releases
@@ -319,7 +319,7 @@ jobs:
       - name: Download validated package artifacts
         uses: actions/download-artifact@cc203385981b70ca67e1cc392babf9cc229d5806 # v4.1.9
         with:
-          name: upi-gateway-main-${{ needs.build.outputs.short_sha }}
+          name: payyearth-main-${{ needs.build.outputs.short_sha }}
           path: package-dist
 
       - name: Re-verify package integrity and publish releases
@@ -336,21 +336,21 @@ jobs:
           echo "Validating downloaded artifact integrity..."
           cd package-dist
           if command -v sha256sum >/dev/null 2>&1; then
-            sha256sum -c "upi-gateway-production.zip.sha256"
+            sha256sum -c "payyearth-production.zip.sha256"
           else
-            shasum -a 256 -c "upi-gateway-production.zip.sha256"
+            shasum -a 256 -c "payyearth-production.zip.sha256"
           fi
           cd ..
 
           # Prepare release notes markdown
           cat << 'EOF' > release-notes.md
-          ## 🚀 UPI Gateway — Production Build
+          ## 🚀 PayYearth — Production Build
 
           This is an automated, production-ready distribution package generated directly from commit `__TRIGGER_SHA__` (`__SHORT_SHA__`) on the `main` branch.
 
           ### 📦 Direct 1-Click Download
-          - **Production Package**: [⬇️ `upi-gateway-production.zip`](https://github.com/mynkdev-21/upi-gateway/releases/download/latest-main/upi-gateway-production.zip)
-          - **Integrity Checksum**: [`upi-gateway-production.zip.sha256`](https://github.com/mynkdev-21/upi-gateway/releases/download/latest-main/upi-gateway-production.zip.sha256)
+          - **Production Package**: [⬇️ `payyearth-production.zip`](https://github.com/${{ github.repository }}/releases/download/latest-main/payyearth-production.zip)
+          - **Integrity Checksum**: [`payyearth-production.zip.sha256`](https://github.com/${{ github.repository }}/releases/download/latest-main/payyearth-production.zip.sha256)
 
           ### 🔑 Package Details
           - **Source Commit**: `__TRIGGER_SHA__` (`__SHORT_SHA__`)
@@ -360,7 +360,7 @@ jobs:
           - **No SSH, Composer, or Node.js required on your hosting server.**
 
           ### 🛠️ 3-Step Hosting Installation
-          1. **Download**: Click the download link above to get `upi-gateway-production.zip`.
+          1. **Download**: Click the download link above to get `payyearth-production.zip`.
           2. **Upload & Extract**: In cPanel or aaPanel File Manager, upload and extract the ZIP directly into your application directory outside `public_html` or in `/www/wwwroot/domain/`.
           3. **Install**: Set your domain Document Root / Running Directory to `public/` and open `https://yourdomain.com/` in your browser.
           EOF
@@ -375,7 +375,7 @@ jobs:
 
           # Synchronize main branch production distribution files if needed
           echo "Checking main branch distribution synchronization..."
-          unzip -q -o "package-dist/upi-gateway-production.zip" -d . "vendor/*" "public/build/*" "bootstrap/cache/packages.php"
+          unzip -q -o "package-dist/payyearth-production.zip" -d . "vendor/*" "public/build/*" "bootstrap/cache/packages.php"
           # Revert installed.php metadata differences caused by detached composer archive build
           git checkout vendor/composer/installed.php 2>/dev/null || true
           git add vendor public/build bootstrap/cache/packages.php
@@ -413,12 +413,12 @@ jobs:
             git tag "${IMMUTABLE_TAG}" "${TRIGGER_SHA}" || true
             git push origin "${IMMUTABLE_TAG}" || true
             gh release create "${IMMUTABLE_TAG}" \
-              --title "UPI Gateway — ${IMMUTABLE_TAG}" \
+              --title "PayYearth — ${IMMUTABLE_TAG}" \
               --notes-file release-notes.md \
               --target "${TRIGGER_SHA}" || true
             gh release upload "${IMMUTABLE_TAG}" \
-              "package-dist/upi-gateway-production.zip.sha256" \
-              "package-dist/upi-gateway-production.zip" || true
+              "package-dist/payyearth-production.zip.sha256" \
+              "package-dist/payyearth-production.zip" || true
             echo "Immutable release ${IMMUTABLE_TAG} published successfully."
           else
             echo "Immutable release ${IMMUTABLE_TAG} already exists. Preserving release immutability."
@@ -443,13 +443,13 @@ jobs:
           if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
             echo "Updating existing rolling release ${TAG_NAME}..."
             gh release edit "${TAG_NAME}" \
-              --title "UPI Gateway — Production Build (${SHORT_SHA})" \
+              --title "PayYearth — Production Build (${SHORT_SHA})" \
               --notes-file release-notes.md \
               --prerelease
           else
             echo "Creating rolling release ${TAG_NAME}..."
             gh release create "${TAG_NAME}" \
-              --title "UPI Gateway — Production Build (${SHORT_SHA})" \
+              --title "PayYearth — Production Build (${SHORT_SHA})" \
               --notes-file release-notes.md \
               --prerelease \
               --target "${TRIGGER_SHA}"
@@ -464,8 +464,8 @@ jobs:
             RETRY_COUNT=$((RETRY_COUNT + 1))
             echo "Uploading release assets (attempt ${RETRY_COUNT}/${MAX_RETRIES})..."
             if gh release upload "${TAG_NAME}" \
-              "package-dist/upi-gateway-production.zip.sha256" \
-              "package-dist/upi-gateway-production.zip" \
+              "package-dist/payyearth-production.zip.sha256" \
+              "package-dist/payyearth-production.zip" \
               --clobber; then
               UPLOAD_SUCCESS=true
               break
@@ -483,15 +483,15 @@ jobs:
           echo "Verifying published release assets from GitHub..."
           mkdir -p release-verify
           gh release download "${TAG_NAME}" \
-            --pattern "upi-gateway-production.zip*" \
+            --pattern "payyearth-production.zip*" \
             --dir release-verify \
             --clobber
 
           cd release-verify
           if command -v sha256sum >/dev/null 2>&1; then
-            sha256sum -c "upi-gateway-production.zip.sha256"
+            sha256sum -c "payyearth-production.zip.sha256"
           else
-            shasum -a 256 -c "upi-gateway-production.zip.sha256"
+            shasum -a 256 -c "payyearth-production.zip.sha256"
           fi
           cd ..
           rm -rf release-verify

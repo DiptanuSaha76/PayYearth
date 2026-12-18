@@ -320,10 +320,32 @@ Artisan::command('orders:recover-verification-lease {order} {execution} {generat
 })->purpose('Recover an expired pending-order verification lease after its exact owner is confirmed stopped');
 
 Artisan::command('app:create-admin {email} {--name=Admin}', function (string $email) {
+    if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        $this->error('Please provide a valid email address.');
+
+        return 1;
+    }
+
     $password = $this->secret('Password (min 10 chars)');
 
     if (strlen((string) $password) < 10) {
-        return $this->error('Password must be at least 10 characters.');
+        $this->error('Password must be at least 10 characters.');
+
+        return 1;
+    }
+
+    if ($this->secret('Confirm password') !== $password) {
+        $this->error('Passwords do not match.');
+
+        return 1;
+    }
+
+    $existing = User::where('email', $email)->first();
+    if ($existing && ! $existing->isAdmin()
+        && ! $this->confirm("{$email} is an existing merchant. Promote it to administrator and reset its password?", false)) {
+        $this->warn('No changes made.');
+
+        return 1;
     }
 
     $user = User::updateOrCreate(['email' => $email], [

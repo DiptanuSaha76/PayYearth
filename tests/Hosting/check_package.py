@@ -39,7 +39,7 @@ def check(filename):
                 assert 'public/build/' + entry['file'] in files, 'Manifest references a missing asset'
         for directory in ['storage/app/public', 'storage/app/private', 'storage/framework/cache/data', 'storage/framework/sessions', 'storage/framework/views', 'storage/logs', 'bootstrap/cache']:
             assert any(name.startswith(directory + '/') for name in files), f'Missing writable skeleton: {directory}'
-        assert b'upi-gateway-private-deployment-sentinel' in archive.read(prefix + 'deployment-private-check.txt'), 'Invalid private probe'
+        assert b'payyearth-private-deployment-sentinel' in archive.read(prefix + 'deployment-private-check.txt'), 'Invalid private probe'
         assert json.loads(archive.read(prefix + 'public/deployment-check.json'))['public_assets'] is True
         print(f'PASS {filename}: {len(files)} entries; runtime, assets, skeleton and exclusions verified')
 

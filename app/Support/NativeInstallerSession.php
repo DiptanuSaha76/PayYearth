@@ -79,7 +79,7 @@ class NativeInstallerSession
         )));
         $sessionSetCookieValues = self::sessionSetCookieValues();
 
-        error_log('[UPI Gateway installer] CSRF validation mismatch: '.json_encode([
+        error_log('[PayYearth installer] CSRF validation mismatch: '.json_encode([
             'session_token_present' => $sessionToken !== '',
             'submitted_token_present' => $submittedToken !== '',
             'session_token_length' => strlen($sessionToken),
@@ -117,7 +117,7 @@ class NativeInstallerSession
 
         $cookieParams = session_get_cookie_params();
         $sessionSetCookieValues = self::sessionSetCookieValues();
-        error_log('[UPI Gateway installer] Session initialized: '.json_encode([
+        error_log('[PayYearth installer] Session initialized: '.json_encode([
             'private_storage_selected' => $privateStorageUsed,
             'session_id_fingerprint' => self::sessionIdFingerprint(),
             'session_name' => session_name(),

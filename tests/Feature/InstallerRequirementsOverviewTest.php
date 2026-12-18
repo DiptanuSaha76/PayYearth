@@ -442,7 +442,7 @@ class InstallerRequirementsOverviewTest extends TestCase
         $response->assertOk();
         $data = $response->json();
 
-        $this->assertSame('upi-gateway', $data['application']);
+        $this->assertSame('payyearth', $data['application']);
         $this->assertTrue($data['routing']);
         $this->assertFalse($data['installed']);
         $this->assertTrue($data['secure'], 'LiteSpeed HTTPS indicator should report secure = true');

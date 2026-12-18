@@ -270,6 +270,23 @@ Content-Type: application/json"])
                         </div>
                     @endforeach
                 </div>
+                <h3 class="mt-8 text-lg font-semibold text-slate-900">Verification assurance</h3>
+                <p class="mt-2 text-slate-600">Paid orders include <code class="kbd">verification_assurance</code>, which tells you how the payment was confirmed. It is <code class="kbd">null</code> until the order is paid.</p>
+                <div class="mt-4 overflow-x-auto rounded-xl ring-1 ring-slate-200">
+                    <table class="min-w-full divide-y divide-slate-100 text-sm">
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach ([
+                                'provider_official' => 'Confirmed by an official, authenticated payment-gateway API (Paytm PG, PhonePe PG).',
+                                'provider_unofficial' => 'Detected via the unofficial Paytm for Business status endpoint. Not bank-verified — confirm high-value payments in your Paytm app or bank statement.',
+                                'manual_review' => 'You approved a customer-submitted UTR after checking your bank.',
+                                'admin_override' => 'A platform administrator marked the order paid with an audited reason.',
+                                'sandbox' => 'TEST simulation. Never real money.',
+                            ] as $value => $meaning)
+                                <tr><td class="px-4 py-3 font-mono text-[13px] text-slate-800 whitespace-nowrap align-top">{{ $value }}</td><td class="px-4 py-3 text-slate-600">{{ $meaning }}</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </section>
 
             {{-- List Accounts --}}

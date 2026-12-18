@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Services\OrderService;
 use App\Services\WebhookHistoryService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class AdminController extends Controller
@@ -46,6 +48,58 @@ class AdminController extends Controller
             ->paginate(25);
 
         return view('admin.merchants', compact('merchants'));
+    }
+
+    public function createMerchant()
+    {
+        return view('admin.merchants-create');
+    }
+
+    /**
+     * Admin-provisioned merchant onboarding. Public self-registration is off by
+     * default, so this is the standard way to give a business access.
+     */
+    public function storeMerchant(Request $request)
+    {
+        $password = Password::min(10);
+        if (app()->isProduction()) {
+            $password = $password->uncompromised();
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'business_name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{6,20}$/'],
+            'password' => ['required', 'confirmed', $password],
+        ]);
+
+        $merchant = DB::transaction(function () use ($data, $request) {
+            $merchant = User::create([
+                'name' => $data['name'],
+                'business_name' => $data['business_name'],
+                'email' => strtolower($data['email']),
+                'phone' => $data['phone'] ?? null,
+                'password' => $data['password'],
+                'role' => 'merchant',
+                'is_active' => true,
+            ]);
+            $merchant->regenerateApiCredentials();
+
+            AdminAuditLog::create([
+                'admin_id' => $request->user()->id,
+                'action' => 'merchant_created',
+                'subject_type' => 'user',
+                'subject_id' => $merchant->id,
+                'meta' => ['email' => $merchant->email],
+                'ip' => $request->ip(),
+            ]);
+
+            return $merchant;
+        });
+
+        return redirect()->route('admin.merchants')
+            ->with('status', "{$merchant->displayName()} was added. Share the sign-in email and initial password with them securely and ask them to change the password after first login.");
     }
 
     public function toggleMerchant(Request $request, User $user)

@@ -45,9 +45,11 @@ return [
     // Unofficial Paytm for Business status endpoint. It may change without notice.
     'paytm_status_url' => env('PAYTM_STATUS_URL', 'https://securegw.paytm.in/merchant-status/getTxnStatus'),
     // Feature flag controlling the unofficial Paytm for Business integration.
-    // Defaults to true for backward compatibility. When disabled, new account creation
-    // and verifications for Paytm Business are blocked.
-    'enable_paytm_business' => (bool) env('GATEWAY_ENABLE_PAYTM_BUSINESS', true),
+    // PayYearth ships with it DISABLED: the endpoint is undocumented, returns
+    // unsigned responses and is not bank-verified. Operators who accept that risk
+    // opt in with GATEWAY_ENABLE_PAYTM_BUSINESS=true. When disabled, new account
+    // creation is blocked and checks return pending (orders are never marked paid).
+    'enable_paytm_business' => filter_var(env('GATEWAY_ENABLE_PAYTM_BUSINESS', false), FILTER_VALIDATE_BOOL),
 
     // Official PhonePe PG (Standard Checkout v2).
     'phonepe_pg' => [

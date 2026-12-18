@@ -12,7 +12,7 @@
     <x-input name="email" label="Work email" type="email" required autocomplete="email" placeholder="you@business.com" />
     <x-input name="phone" label="Mobile number" placeholder="Optional" autocomplete="tel" />
     <div class="grid sm:grid-cols-2 gap-x-3">
-        <x-input name="password" label="Password" type="password" required autocomplete="new-password" placeholder="Min 8 chars" />
+        <x-input name="password" label="Password" type="password" required autocomplete="new-password" placeholder="Min 10 chars" />
         <x-input name="password_confirmation" label="Confirm" type="password" required autocomplete="new-password" />
     </div>
     <button class="btn btn-primary w-full py-2.5 mt-1">Create account <x-icon name="arrow-right" class="w-4 h-4" /></button>

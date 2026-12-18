@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# UPI Gateway — Production Release Packaging Script
+# PayYearth — Production Release Packaging Script
 #
 # Creates a clean, secure, and production-ready distributable ZIP package
 # suitable for cPanel shared hosting and VPS environments.
@@ -92,7 +92,7 @@ else
 fi
 
 # Safety check: do not overwrite existing dist/ unless explicitly forced
-if [[ "${TARGET_OUTPUT_DIR}" == "${PROJECT_ROOT}/dist" ]] && [[ -f "${PROJECT_ROOT}/dist/upi-gateway-release-candidate.zip" ]] && [[ "${ALLOW_OVERWRITE_DIST:-0}" != "1" ]]; then
+if [[ "${TARGET_OUTPUT_DIR}" == "${PROJECT_ROOT}/dist" ]] && [[ -f "${PROJECT_ROOT}/dist/payyearth-release-candidate.zip" ]] && [[ "${ALLOW_OVERWRITE_DIST:-0}" != "1" ]]; then
     log_warn "Target output directory is 'dist/' which contains existing development artifacts."
     log_warn "Redirecting output to 'releases/' to preserve existing dist/ files."
     TARGET_OUTPUT_DIR="${PROJECT_ROOT}/releases"
@@ -100,7 +100,7 @@ fi
 
 mkdir -p "${TARGET_OUTPUT_DIR}"
 
-ARCHIVE_FILENAME="upi-gateway-${VERSION}.zip"
+ARCHIVE_FILENAME="payyearth-${VERSION}.zip"
 ARCHIVE_PATH="${TARGET_OUTPUT_DIR}/${ARCHIVE_FILENAME}"
 CHECKSUM_FILENAME="${ARCHIVE_FILENAME}.sha256"
 CHECKSUM_PATH="${TARGET_OUTPUT_DIR}/${CHECKSUM_FILENAME}"
@@ -119,7 +119,7 @@ if [[ -f "${CHECKSUM_PATH}" ]] && [[ "${OVERWRITE}" != "1" ]]; then
 fi
 
 printf "\n==============================================================================\n"
-printf " UPI Gateway — Production Release Builder\n"
+printf " PayYearth — Production Release Builder\n"
 printf "==============================================================================\n"
 printf "  Release Version : %s\n" "${VERSION}"
 printf "  Target Commit   : %s (%s)\n" "${SHORT_COMMIT}" "${COMMIT_MSG}"
@@ -132,7 +132,7 @@ printf "========================================================================
 # [SEC-03 Fix] All build operations and temporary archive generation take place
 # in an isolated staging directory. The destination archive is only published
 # upon complete, successful validation.
-TMP_STAGING_DIR="$(mktemp -d "${TMPDIR:-/tmp}/upi-gateway-release.XXXXXX")"
+TMP_STAGING_DIR="$(mktemp -d "${TMPDIR:-/tmp}/payyearth-release.XXXXXX")"
 cleanup() {
     local exit_code=$?
     if [[ -n "${TMP_STAGING_DIR:-}" && -d "${TMP_STAGING_DIR}" ]]; then
@@ -280,7 +280,7 @@ if ! grep -q "SESSION_ENCRYPT=true" "${TMP_STAGING_DIR}/.env.example"; then
 fi
 
 # 2. Databases and data files
-check_forbidden "upi_gateway" "root SQLite database file"
+check_forbidden "payyearth" "root SQLite database file"
 SQLITE_COUNT=$(find "${TMP_STAGING_DIR}" -name "*.sqlite*" | wc -l | tr -d ' ')
 if [[ "${SQLITE_COUNT}" -ne 0 ]]; then
     log_error "Found ${SQLITE_COUNT} SQLite database file(s) in staging directory!"

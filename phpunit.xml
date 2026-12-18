@@ -38,6 +38,8 @@
         <env name="GATEWAY_API_IP_RATE_LIMIT" value="600"/>
         <env name="GATEWAY_ALLOW_INSECURE_REDIRECTS" value="true"/>
         <env name="GATEWAY_CSP_ENFORCE" value="true"/>
+        <!-- Existing provider tests exercise the opt-in unofficial Paytm Business flow. -->
+        <env name="GATEWAY_ENABLE_PAYTM_BUSINESS" value="true"/>
         <env name="SESSION_ENCRYPT" value="false"/>
     </php>
 </phpunit>

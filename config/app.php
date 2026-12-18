@@ -13,7 +13,13 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'PayYearth'),
+
+    /*
+    | Public contact address shown on the homepage for merchant onboarding.
+    | Leave empty to hide the "request access" link.
+    */
+    'support_email' => env('SUPPORT_EMAIL'),
 
     /*
     |--------------------------------------------------------------------------

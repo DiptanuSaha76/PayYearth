@@ -37,7 +37,7 @@ class VerificationRecoverySecurityTest extends TestCase
 
     public static function invalidProductionNodeIds(): array
     {
-        return [[''], ['default'], ['localhost'], ['node-1'], ['upi-gateway-node-1'], ['change-me-unique-node-id']];
+        return [[''], ['default'], ['localhost'], ['node-1'], ['upi-gateway-node-1'], ['payyearth-node-1'], ['change-me-unique-node-id']];
     }
 
     #[DataProvider('invalidProductionNodeIds')]

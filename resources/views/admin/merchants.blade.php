@@ -1,11 +1,14 @@
 @extends('layouts.app')
 @section('title', 'Merchants')
 @section('subtitle', 'Everyone using the platform, with their collections.')
+@section('actions')
+    <a href="{{ route('admin.merchants.create') }}" class="btn btn-primary"><x-icon name="plus" class="w-4 h-4" /> Add merchant</a>
+@endsection
 
 @section('content')
 <div class="card overflow-hidden">
     @if ($merchants->isEmpty())
-        <x-empty icon="users" title="No merchants yet" text="Merchants appear here once they sign up." />
+        <x-empty icon="users" title="No merchants yet" text="Add a merchant to give a business access to the dashboard and API." />
     @else
     <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-100">

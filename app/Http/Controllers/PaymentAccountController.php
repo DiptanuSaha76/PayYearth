@@ -21,7 +21,7 @@ class PaymentAccountController extends Controller
     public function create()
     {
         $providers = PaymentAccount::PROVIDERS;
-        if (! (bool) config('gateway.enable_paytm_business', true)) {
+        if (! PaymentAccount::paytmBusinessEnabled()) {
             unset($providers['paytm_business']);
         }
 
@@ -31,7 +31,7 @@ class PaymentAccountController extends Controller
     public function store(Request $request)
     {
         $provider = $request->input('provider');
-        if ($provider === 'paytm_business' && ! (bool) config('gateway.enable_paytm_business', true)) {
+        if ($provider === 'paytm_business' && ! PaymentAccount::paytmBusinessEnabled()) {
             throw ValidationException::withMessages([
                 'provider' => 'Paytm for Business integration is disabled by platform policy.',
             ]);

@@ -33,7 +33,7 @@ Route::get('/__upi_deployment_check', function (Request $request, InstallationMa
         : DeploymentUrl::basePath($request->server->all());
 
     return response()->json([
-        'application' => 'upi-gateway', 'routing' => true, 'runtime' => 'laravel',
+        'application' => 'payyearth', 'routing' => true, 'runtime' => 'laravel',
         'base_path' => $basePath,
         'cookie_path' => config('session.path'), 'csrf_token' => csrf_token(), 'probe' => $probe, 'diagnostic_token' => $diagnosticToken,
         'secure' => $request->isSecure(),
@@ -116,24 +116,28 @@ Route::view('/docs', 'docs')->name('docs');
 Route::get('/storage/{path}', PublicStorageController::class)->where('path', '.*')->name('storage.public');
 
 // ── Public checkout pages ─────────────────────────────────────────────────────
+// Every throttle carries its own prefix (third argument). Without one, Laravel
+// keys the counter only by domain|IP, so all unprefixed routes share a single
+// budget per visitor: the 4-second status poll would exhaust the 10/min UTR
+// limit after ~40 s and customers got 429 on their first UTR (upstream issue #16).
 Route::get('/pay/{order}', [CheckoutController::class, 'show'])->name('pay.show');
-Route::get('/pay/{order}/status', [CheckoutController::class, 'status'])->middleware('throttle:40,1')->name('pay.status');
-Route::post('/pay/{order}/start', [CheckoutController::class, 'start'])->middleware('throttle:20,1')->name('pay.start');
-Route::match(['get', 'post'], '/pay/{order}/return', [CheckoutController::class, 'return'])->middleware('throttle:30,1')->name('pay.return');
-Route::post('/pay/{order}/utr', [CheckoutController::class, 'submitUtr'])->middleware('throttle:10,1')->name('pay.utr');
+Route::get('/pay/{order}/status', [CheckoutController::class, 'status'])->middleware('throttle:40,1,pay-status')->name('pay.status');
+Route::post('/pay/{order}/start', [CheckoutController::class, 'start'])->middleware('throttle:20,1,pay-start')->name('pay.start');
+Route::match(['get', 'post'], '/pay/{order}/return', [CheckoutController::class, 'return'])->middleware('throttle:30,1,pay-return')->name('pay.return');
+Route::post('/pay/{order}/utr', [CheckoutController::class, 'submitUtr'])->middleware('throttle:10,1,pay-utr')->name('pay.utr');
 Route::get('/pay/{order}/qr.svg', [CheckoutController::class, 'qr'])->name('pay.qr');
 
 Route::get('/sandbox/pay/{order}', [SandboxCheckoutController::class, 'show'])
-    ->middleware('throttle:60,1')->name('sandbox.pay.show');
+    ->middleware('throttle:60,1,sandbox-pay-show')->name('sandbox.pay.show');
 Route::post('/sandbox/pay/{order}/simulate', [SandboxCheckoutController::class, 'simulate'])
-    ->middleware('throttle:20,1')->name('sandbox.pay.simulate');
+    ->middleware('throttle:20,1,sandbox-pay-simulate')->name('sandbox.pay.simulate');
 
 // ── Guest auth ────────────────────────────────────────────────────────────────
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1,auth-login');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1,auth-register');
 });
 
 // ── Password confirmation (requires auth, no active check — even disabled accounts
@@ -186,6 +190,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Admin routes — require password re-confirmation within the last 15 minutes.
     Route::prefix('admin')->name('admin.')->middleware(['admin', 'password.confirm:,900'])->group(function () {
         Route::get('/merchants', [AdminController::class, 'merchants'])->name('merchants');
+        Route::get('/merchants/create', [AdminController::class, 'createMerchant'])->name('merchants.create');
+        Route::post('/merchants', [AdminController::class, 'storeMerchant'])->middleware('throttle:20,1,admin-merchant-store')->name('merchants.store');
         Route::post('/merchants/{user}/toggle', [AdminController::class, 'toggleMerchant'])->name('merchants.toggle');
         Route::get('/orders', [AdminController::class, 'orders'])->name('orders');
         Route::get('/orders/{order}', [AdminController::class, 'showOrder'])->name('order.show');

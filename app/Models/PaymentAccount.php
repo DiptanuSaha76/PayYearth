@@ -29,11 +29,30 @@ class PaymentAccount extends Model
      * To add a new provider, write a Verifier and register it here.
      */
     public const PROVIDERS = [
-        'paytm_business' => ['label' => 'Paytm for Business (auto verify)', 'verifier' => PaytmBusinessVerifier::class, 'hosted' => false],
-        'phonepe_pg' => ['label' => 'PhonePe PG (official)', 'verifier' => PhonePePgVerifier::class, 'hosted' => true],
-        'paytm_pg' => ['label' => 'Paytm PG (official)', 'verifier' => PaytmPgVerifier::class, 'hosted' => true],
-        'manual' => ['label' => 'Any UPI ID (manual verify)', 'verifier' => ManualVerifier::class, 'hosted' => false],
+        'paytm_business' => ['label' => 'Paytm for Business (unofficial auto-check)', 'verifier' => PaytmBusinessVerifier::class, 'hosted' => false, 'assurance' => 'unofficial'],
+        'phonepe_pg' => ['label' => 'PhonePe PG (official)', 'verifier' => PhonePePgVerifier::class, 'hosted' => true, 'assurance' => 'official'],
+        'paytm_pg' => ['label' => 'Paytm PG (official)', 'verifier' => PaytmPgVerifier::class, 'hosted' => true, 'assurance' => 'official'],
+        'manual' => ['label' => 'Any UPI ID (manual verify)', 'verifier' => ManualVerifier::class, 'hosted' => false, 'assurance' => 'manual'],
     ];
+
+    /**
+     * Single source of truth for the unofficial Paytm for Business integration
+     * flag. Disabled unless GATEWAY_ENABLE_PAYTM_BUSINESS=true.
+     */
+    public static function paytmBusinessEnabled(): bool
+    {
+        return (bool) config('gateway.enable_paytm_business', false);
+    }
+
+    /**
+     * How trustworthy this provider's automated payment confirmation is:
+     * "official" (signed provider API), "unofficial" (undocumented endpoint,
+     * no signature, not bank-verified) or "manual" (merchant confirms).
+     */
+    public function verificationAssurance(): string
+    {
+        return self::PROVIDERS[$this->provider]['assurance'] ?? 'manual';
+    }
 
     protected $fillable = [
         'provider',

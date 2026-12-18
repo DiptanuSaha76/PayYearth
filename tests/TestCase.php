@@ -8,6 +8,7 @@ use App\Services\VerificationLease;
 use App\Services\Verifiers\VerificationResult;
 use App\Support\SafeUrl;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -34,6 +35,9 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->withoutVite();
+
+        // Tests must never reach real payment providers or merchant endpoints.
+        Http::preventStrayRequests();
 
         $installedPath = storage_path('framework/testing/installed');
         config(['installer.installed_path' => $installedPath]);

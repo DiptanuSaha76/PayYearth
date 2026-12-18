@@ -1653,7 +1653,7 @@ class InstallationManager
         $normalized = strtolower(trim($identity));
 
         return in_array($normalized, [
-            'default', 'localhost', 'node', 'node-1', 'upi-gateway-node-1',
+            'default', 'localhost', 'node', 'node-1', 'upi-gateway-node-1', 'payyearth-node-1',
             'change-me', 'change-me-unique-node-id', 'your-node-id',
         ], true) || str_contains($normalized, 'change-me');
     }

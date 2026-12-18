@@ -311,7 +311,7 @@ class OrderService
                 }
 
                 if (! in_array($provider, ['paytm_business', 'paytm_pg', 'phonepe_pg'], true)
-                    || ($provider === 'paytm_business' && ! (bool) config('gateway.enable_paytm_business', true))
+                    || ($provider === 'paytm_business' && ! PaymentAccount::paytmBusinessEnabled())
                     || $account->provider !== $provider
                     || $verification->paymentAccountId !== $account->id
                     || $verification->environment !== Order::LIVE
@@ -889,7 +889,7 @@ class OrderService
                 throw ValidationException::withMessages(['payment_account_id' => 'Live orders require a Live payment account.']);
             }
 
-            if ($explicit->provider === 'paytm_business' && ! (bool) config('gateway.enable_paytm_business', true)) {
+            if ($explicit->provider === 'paytm_business' && ! PaymentAccount::paytmBusinessEnabled()) {
                 throw ValidationException::withMessages(['payment_account_id' => 'Paytm for Business accounts are currently disabled by platform policy.']);
             }
 
@@ -909,7 +909,7 @@ class OrderService
             ->withUsageToday()
             ->get()
             ->filter(fn (PaymentAccount $account) => $account->paymentEnvironment() === Order::LIVE)
-            ->when(! (bool) config('gateway.enable_paytm_business', true), fn ($collection) => $collection->filter(fn (PaymentAccount $a) => $a->provider !== 'paytm_business'));
+            ->when(! PaymentAccount::paytmBusinessEnabled(), fn ($collection) => $collection->filter(fn (PaymentAccount $a) => $a->provider !== 'paytm_business'));
 
         if ($accounts->isEmpty()) {
             throw ValidationException::withMessages(['payment_account_id' => 'Add an active Live payment account before creating Live orders.']);

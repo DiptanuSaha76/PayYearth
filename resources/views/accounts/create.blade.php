@@ -8,7 +8,7 @@
     $meta = [
         'paytm_business' => [
             'Paytm for Business',
-            'Your Paytm Business QR. Confirmed automatically via MID polling.',
+            'Your Paytm Business QR. Auto-checked via an undocumented, unsigned status endpoint — not bank-verified.',
             'bolt',
             'Unofficial / Experimental',
             'bg-amber-100 text-amber-800 ring-1 ring-amber-300',

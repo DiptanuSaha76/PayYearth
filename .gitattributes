@@ -11,7 +11,7 @@ CHANGELOG.md export-ignore
 .styleci.yml export-ignore
 
 # Release export exclusions (L-07)
-/upi_gateway export-ignore
+/payyearth export-ignore
 /Archive*.zip export-ignore
 "backup zip/**" export-ignore
 "backup zip" export-ignore
@@ -36,3 +36,5 @@ phpunit.xml export-ignore
 node_modules export-ignore
 node_modules/** export-ignore
 *.sqlite* export-ignore
+/screenshots export-ignore
+/screenshots/** export-ignore

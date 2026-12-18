@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Artisan;
 
 // ── 1. Early Safety & PHP Version Checks ─────────────────────────────────────
 if (version_compare(PHP_VERSION, '8.2.0', '<')) {
-    error_log('[UPI Gateway installer] Server readiness check failed: unsupported PHP version '.PHP_VERSION);
+    error_log('[PayYearth installer] Server readiness check failed: unsupported PHP version '.PHP_VERSION);
     http_response_code(500);
     header('Content-Type: text/html; charset=utf-8');
     echo '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Installation readiness</title></head><body style="font-family:sans-serif;padding:2rem;background:#f8fafc;color:#0f172a;text-align:center;">';
@@ -193,7 +193,7 @@ if (session_status() === PHP_SESSION_NONE) {
     $isHttps = installer_is_https($_SERVER);
 
     if (! NativeInstallerSession::start($baseDir, $installerBasePath, $isHttps)) {
-        error_log('[UPI Gateway installer] Native session could not be started with the configured or private application session storage.');
+        error_log('[PayYearth installer] Native session could not be started with the configured or private application session storage.');
         http_response_code(503);
         header('Content-Type: text/html; charset=utf-8');
         echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Setup unavailable</title></head><body><h1>Setup unavailable</h1><p>The installer could not start a secure session. Please verify the hosting account can write to the private storage/framework/sessions directory.</p></body></html>';
@@ -243,7 +243,7 @@ if ($alreadyInstalled && ! $showCompletion) {
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Installer Locked · UPI Gateway</title>
+        <title>Installer Locked · PayYearth</title>
         <style>
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 2rem; display: flex; align-items: center; justify-content: center; min-height: 80vh; }
             .card { background: #ffffff; max-width: 480px; width: 100%; padding: 2rem; border-radius: 1rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); border: 1px solid #e2e8f0; text-align: center; }
@@ -277,7 +277,7 @@ if (! file_exists($baseDir.'/vendor/autoload.php')) {
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Setup Error · UPI Gateway</title>
+        <title>Setup Error · PayYearth</title>
         <style>
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 2rem; display: flex; align-items: center; justify-content: center; min-height: 85vh; }
             .card { background: #ffffff; max-width: 600px; width: 100%; padding: 2.25rem; border-radius: 1rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); border: 1px solid #e2e8f0; }
@@ -300,11 +300,10 @@ if (! file_exists($baseDir.'/vendor/autoload.php')) {
                 <strong>Common Causes &amp; Solutions:</strong>
                 <ul>
                     <li><strong>Incomplete Extraction:</strong> Ensure the ZIP package fully extracted and your hosting account has enough disk space and file inode quota.</li>
-                    <li><strong>Nested Extraction:</strong> If your hosting File Manager extracted files into a subfolder (e.g., <code>upi-gateway-main/</code>), move all files directly into the website directory.</li>
-                    <li><strong>Alternative Download:</strong> Both the GitHub <code>main.zip</code> and official Release ZIP include pre-bundled dependencies. If your download was truncated, re-download the verified production package below.</li>
+                    <li><strong>Nested Extraction:</strong> If your hosting File Manager extracted files into a subfolder (e.g., <code>payyearth-main/</code>), move all files directly into the website directory.</li>
+                    <li><strong>Missing dependencies:</strong> Upload the PayYearth production package built with <code>scripts/build-release.sh</code> (it includes <code>vendor/</code> and <code>public/build/</code>), or run <code>composer install --no-dev --optimize-autoloader</code> on the server.</li>
                 </ul>
             </div>
-            <a href="https://github.com/mynkdev-21/upi-gateway/releases/download/latest-main/upi-gateway-production.zip" class="btn" target="_blank" rel="noopener">Download Ready-to-Install Package</a>
         </div>
     </body>
     </html>
@@ -331,7 +330,7 @@ try {
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Setup Unavailable · UPI Gateway</title>
+        <title>Setup Unavailable · PayYearth</title>
         <style>
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 2rem; display: flex; align-items: center; justify-content: center; min-height: 80vh; }
             .card { background: #ffffff; max-width: 480px; width: 100%; padding: 2rem; border-radius: 1rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); border: 1px solid #e2e8f0; text-align: center; }
@@ -412,7 +411,7 @@ if ($method === 'POST' && $step === 'deployment-check') {
         $rawMessage = (string) ($_POST['message'] ?? 'Unknown readiness failure');
         $sanitizedMessage = preg_replace('/(?:\x1b\[[0-9;]*[a-zA-Z]|[\x00-\x1f\x7f])/', ' ', $rawMessage);
         $sanitizedMessage = trim(preg_replace('/\s+/', ' ', (string) $sanitizedMessage));
-        error_log('[UPI Gateway installer] Browser readiness check failed: '.json_encode([
+        error_log('[PayYearth installer] Browser readiness check failed: '.json_encode([
             'stage' => $stage,
             'message' => mb_substr($sanitizedMessage, 0, 500),
             'url_prefix' => $installerBasePath,
@@ -512,7 +511,7 @@ if ($method === 'POST' && ! $error) {
         $dbDatabase = trim($_POST['db_database'] ?? '');
         $dbUsername = trim($_POST['db_username'] ?? '');
         $dbPassword = (string) ($_POST['db_password'] ?? '');
-        $appName = trim($_POST['app_name'] ?? 'UPI Gateway');
+        $appName = trim($_POST['app_name'] ?? 'PayYearth');
         $appUrl = rtrim(trim($_POST['app_url'] ?? ''), '/');
 
         // Validation
@@ -579,7 +578,7 @@ if ($method === 'POST' && ! $error) {
                 if ($databasePassword !== '') {
                     $migrationOutput = str_replace($databasePassword, '[redacted]', $migrationOutput);
                 }
-                error_log('[UPI Gateway installer] Database migration returned a non-zero exit code: '.json_encode([
+                error_log('[PayYearth installer] Database migration returned a non-zero exit code: '.json_encode([
                     'exit_code' => $exitCode,
                     'output' => mb_substr($migrationOutput, 0, 1500),
                 ], JSON_UNESCAPED_SLASHES));
@@ -591,7 +590,7 @@ if ($method === 'POST' && ! $error) {
             if ($databasePassword !== '') {
                 $migrationMessage = str_replace($databasePassword, '[redacted]', $migrationMessage);
             }
-            error_log('[UPI Gateway installer] Database migration threw an exception: '.json_encode([
+            error_log('[PayYearth installer] Database migration threw an exception: '.json_encode([
                 'exception' => get_class($e),
                 'code' => $e->getCode(),
                 'message' => mb_substr($migrationMessage, 0, 1500),
@@ -644,7 +643,7 @@ $allPassed = $overview['allPassed'];
 $diagnostics = $installer->detectEnvironmentDiagnostics(null, $serverState);
 $currentUrl = $diagnostics['detected_app_url'];
 if (! $allPassed) {
-    error_log('[UPI Gateway installer] Server readiness checks failed: '.json_encode([
+    error_log('[PayYearth installer] Server readiness checks failed: '.json_encode([
         'failed_checks' => array_values(array_map(
             static fn (array $check): string => $check['name'],
             array_filter($requirements, static fn (array $check): bool => ($check['required'] ?? true) && ! $check['pass'])
@@ -660,7 +659,7 @@ if (! $allPassed) {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Install · UPI Gateway</title>
+    <title>Install · PayYearth</title>
     <style>
         * { box-sizing: border-box; }
         :root { color-scheme: light; }
@@ -670,7 +669,7 @@ if (! $allPassed) {
         .installer-shell { display: grid; grid-template-columns: 292px minmax(0, 1fr); min-height: 650px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); border-radius: 24px; background: #fff; box-shadow: 0 32px 80px rgba(15,23,42,.22); }
         .setup-sidebar { display: flex; flex-direction: column; padding: 2rem 1.75rem; color: #cbd5e1; background: #111827; }
         .logo { display: flex; align-items: center; gap: 0.8rem; padding-bottom: 2rem; border-bottom: 1px solid rgba(255,255,255,.1); }
-        .logo-icon { width: 44px; height: 44px; flex: 0 0 auto; background: #6366f1; border-radius: 13px; display: grid; place-items: center; color: white; font-size: 1.15rem; font-weight: 800; box-shadow: 0 10px 24px rgba(99,102,241,.3); }
+        .logo-icon { width: 44px; height: 44px; flex: 0 0 auto; background: linear-gradient(135deg,#6366f1,#4338ca 55%,#0f766e); border-radius: 13px; display: grid; place-items: center; color: white; font-size: 1.15rem; font-weight: 800; box-shadow: 0 10px 24px rgba(99,102,241,.3); }
         .logo-title { font-size: 1rem; font-weight: 750; letter-spacing: -.02em; color: #fff; }
         .logo-subtitle { margin-top: .2rem; color: #94a3b8; font-size: .72rem; font-weight: 500; }
         .steps { display: flex; flex: 1; flex-direction: column; gap: 0; margin: 2rem 0; }
@@ -740,8 +739,8 @@ if (! $allPassed) {
   <div class="installer-shell">
    <aside class="setup-sidebar">
     <div class="logo">
-        <div class="logo-icon">&#x26A1;</div>
-        <div><div class="logo-title">UPI Gateway</div><div class="logo-subtitle">Installation wizard</div></div>
+        <div class="logo-icon"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M10.5 25V7.5h6.25a6.25 6.25 0 0 1 0 12.5H10.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23.6" cy="23.4" r="2.6" fill="#6ee7b7"/></svg></div>
+        <div><div class="logo-title">PayYearth</div><div class="logo-subtitle">Installation wizard</div></div>
     </div>
 
     <div class="steps" aria-label="Installation progress">
@@ -807,7 +806,7 @@ if (! $allPassed) {
                 <input type="hidden" name="setup_token" value="<?= htmlspecialchars($_SESSION['_installer_setup_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                 <div class="form-group">
                     <label>Application Name</label>
-                    <input type="text" name="app_name" value="<?= htmlspecialchars($_POST['app_name'] ?? 'UPI Gateway', ENT_QUOTES, 'UTF-8') ?>" required>
+                    <input type="text" name="app_name" value="<?= htmlspecialchars($_POST['app_name'] ?? 'PayYearth', ENT_QUOTES, 'UTF-8') ?>" required>
                 </div>
                 <div class="form-group">
                     <label>Application URL</label>

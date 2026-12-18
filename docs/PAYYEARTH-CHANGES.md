@@ -1,0 +1,90 @@
+# PayYearth changes from the upstream UPI Gateway codebase
+
+PayYearth is based on [mynkdev-21/upi-gateway](https://github.com/mynkdev-21/upi-gateway) (MIT) at commit `1c221cf`. Architecture, stack (Laravel 12, Blade, Tailwind 4, MySQL) and all internal pages were kept. This file records what changed.
+
+## Branding
+- Product name, `APP_NAME` default, installer, error pages, release scripts, CI workflows, package names and probe identifiers renamed to PayYearth / `payyearth`.
+- New logo mark (gradient “P” with orbiting dot) in `resources/views/components/logo.blade.php`, `public/brand/`, installer screens.
+- New favicon set: `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `site.webmanifest`; meta description, Open Graph and theme-color tags in `layouts/base.blade.php`.
+- Upstream author contact links, WhatsApp support numbers, demo site credentials, donation QR and upstream screenshots removed. Original copyright retained in `LICENSE` as MIT requires.
+
+## Homepage
+- `resources/views/welcome.blade.php` rebuilt as a fintech landing page: navigation with mobile menu, hero, product introduction, how it works, UPI QR features, automated payment detection (with honest provider status), merchant dashboard overview, developer API with code tabs, integration information, get-started band, footer.
+- Removed from the old homepage: fabricated testimonials, an unbacked “99.9% uptime SLA” stat, a pricing section with no billing behind it, and a comparison table claiming no RBI registration is needed.
+- “Get Started” opens registration when `ALLOW_REGISTRATION=true`; otherwise it explains admin onboarding and, if `SUPPORT_EMAIL` is set, offers a “Request merchant access” email link.
+
+## Fixes to upstream regressions
+- Upstream commit `243225c` (“Sync production gateway folder…”) reverted the dedicated per-merchant order-creation rate limit (`GATEWAY_ORDER_CREATE_API_KEY_RATE_LIMIT`) even though its config and tests remained. Restored `AuthenticateApiKey` and `routes/api.php`.
+- The same commit broke the admin transaction-debugger timeline (`Carbon::compare` does not exist). Fixed.
+- Registration form placeholder said “Min 8 chars” while the rule is 10.
+
+## New functionality
+- **Add merchant (admin):** `Admin → Merchants → Add merchant` creates a merchant with Live API credentials, validates input, enforces the password policy, and writes a `merchant_created` audit log entry. Previously the only ways to create merchants were public registration (disabled by default) or the CLI.
+- **Verification assurance:** `Order::verificationAssurance()` and a new `verification_assurance` field in API responses and webhook payloads (`provider_official`, `provider_unofficial`, `manual_review`, `admin_override`, `sandbox`). Orders paid via Paytm for Business show an “Unofficial payment detection” warning in the dashboard.
+
+## Production hardening
+- Paytm for Business (unofficial endpoint) is now **disabled by default** (`GATEWAY_ENABLE_PAYTM_BUSINESS=false`), labelled “unofficial auto-check” in the UI, and documented in [PAYMENT-PROVIDERS.md](PAYMENT-PROVIDERS.md).
+- `DatabaseSeeder` no longer creates a `test@example.com` / `password` account.
+- `app:create-admin` validates the email, asks for confirmation of the password, refuses to silently promote an existing merchant, and returns non-zero exit codes on failure.
+- `.env.example`: dedicated DB user instead of root, daily log rotation, `SUPPORT_EMAIL`, documented Paytm Business flag.
+- Test suite blocks all outbound HTTP (`Http::preventStrayRequests()`), so tests never reach real providers.
+- Installer default database username changed from `root` to `payyearth`.
+
+## Documentation
+- New: [PRODUCTION-DEPLOYMENT.md](PRODUCTION-DEPLOYMENT.md) (CLI VPS deployment, Nginx + TLS, Supervisor, cron, caching, updates, backups, checklist) and [PAYMENT-PROVIDERS.md](PAYMENT-PROVIDERS.md).
+- README rewritten for PayYearth.
+
+## Not changed
+- Dashboard, orders, accounts, settings/API credentials, API docs (apart from the new field), checkout, QR modal, payment status screens, sandbox checkout and admin pages keep their original layouts and behaviour.
+- Database schema: no migrations were added or altered.
+
+---
+
+# Second review (stabilization)
+
+## Issue #16 — checkout UTR submission returned 429
+
+**Upstream report:** [mynkdev-21/upi-gateway#16](https://github.com/mynkdev-21/upi-gateway/issues/16), opened 26 Nov 2026, still open upstream with no fix.
+
+**Root cause.** The public checkout routes used `throttle:N,1` without a prefix. Laravel's `ThrottleRequests` then keys the counter only by `domain|client IP`, so every unprefixed throttled route shares one counter per visitor. The checkout page polls `GET /pay/{order}/status` every 4 seconds (15/min). After about 40 seconds the shared counter passes 10, the limit of `POST /pay/{order}/utr`, and the customer's first UTR submission gets `429 Too Many Requests`. Every manual-verification (plain UPI ID) payment was affected, because finding and typing a 12-digit UTR takes longer than 40 seconds.
+
+**Fix (`routes/web.php`).** Each throttled route now has its own counter prefix. Limits are unchanged:
+
+| Route | Limit / min | Prefix |
+|---|---|---|
+| `GET /pay/{order}/status` | 40 | `pay-status` |
+| `POST /pay/{order}/start` | 20 | `pay-start` |
+| `GET/POST /pay/{order}/return` | 30 | `pay-return` |
+| `POST /pay/{order}/utr` | 10 | `pay-utr` |
+| `GET /sandbox/pay/{order}` | 60 | `sandbox-pay-show` |
+| `POST /sandbox/pay/{order}/simulate` | 20 | `sandbox-pay-simulate` |
+| `POST /login` | 10 | `auth-login` |
+| `POST /register` | 10 | `auth-register` |
+| `POST /admin/merchants` | 20 | `admin-merchant-store` |
+
+Login and register shared the same counter as each other and as checkout traffic from the same IP (e.g. a shop's NAT). The API is unaffected: it uses explicit, separately keyed limiters in `AuthenticateApiKey`.
+
+**Tests (`tests/Feature/CheckoutRateLimitIsolationTest.php`).** Run against the old unprefixed routes, 5 of the 7 tests fail with 429 (A, both B tests, D and the guard). The 2 that pass on both are the Test C checks that the UTR limit is still enforced, which must hold before and after. All 7 pass with the fix.
+- A: 20 status polls, then a UTR submission succeeds and the order moves to review.
+- B: status, start and return each reach their own limit while UTR keeps its full allowance; sandbox show and simulate are independent of each other and of live checkout.
+- C: the UTR endpoint still returns 429 on the 11th request per minute, resets after a minute, and is tracked per client IP.
+- D: the page still polls every 4 s; ten minutes of polling followed by a UTR submission succeeds, and the page reports the review state.
+- Guard: every throttled web route must have a prefix, and no prefix may be shared by different routes.
+
+## Upstream commit 1c221cf
+
+`fix: clarify and test checkout redirect domains in settings` changes only `resources/views/settings.blade.php` (field relabelled “Allowed hostnames”, help text, `aria-describedby`/`aria-invalid`) and adds `test_merchant_can_manage_checkout_redirect_domains_from_settings`. It is **not related to Issue #16** and touches no throttling code. PayYearth was cloned at this commit, so its changes are already present unchanged and its test passes. Nothing was cherry-picked.
+
+Its CI run on GitHub failed in 6 of 26 checks. Neither failure comes from that commit:
+- **SQLite · PHP 8.2/8.3/8.4 — Tests, Audit & Style:** the `Security audit` step (`composer audit`) exited 1, so the Pint and test steps were skipped. The locked dependencies have published security advisories (see below). These jobs were already failing at `1debe94`, before the redirect-domain work.
+- **MySQL 8.0 · PHP 8.2/8.3/8.4 — Concurrency & Feature Tests:** the `Run tests on MySQL 8` step failed. Reproduced locally with the same command (`php artisan test --stop-on-failure` on MySQL 8.0): it stops at `ApiRateLimitAndProductionDefaultsTest::test_valid_authentication_succeeds_and_enforces_merchant_limits` (expected 429, got 201). That is the order-creation rate limiter that upstream commit `243225c` accidentally reverted. MySQL jobs passed at `1debe94` and started failing at `243225c`. PayYearth restored the limiter in the first review.
+
+Upstream at `1c221cf` has 6 failing tests on SQLite. All 6 pass in PayYearth.
+
+## Other changes in this review
+- Paytm for Business flag read through one helper, `PaymentAccount::paytmBusinessEnabled()`, which defaults to **disabled** if the setting is missing (previous inline fallbacks defaulted to enabled).
+- `docs/PAYMENT-PROVIDERS.md` now states that the integration is a MID + order-status lookup and **not** a Paytm Business/UMP QR-login session.
+- Pint style fix in `2026_11_23_000001_restrict_payment_account_deletion.php` (formatting only), so `pint --test` passes.
+- Tracked `vendor/` restored byte-for-byte to the upstream commit (an earlier Composer run had regenerated two autoload files).
+- Git remote `upstream` keeps fetch access but its push URL is disabled.
+- `/screenshots` excluded from release archives.

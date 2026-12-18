@@ -48,7 +48,7 @@
 /database/*.sqlite-journal
 /database/*.sqlite-shm
 /database/*.sqlite-wal
-upi_gateway
+payyearth
 *.sqlite
 *.sqlite3
 

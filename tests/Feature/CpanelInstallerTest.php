@@ -148,10 +148,10 @@ class CpanelInstallerTest extends TestCase
                 'db_connection' => 'mysql',
                 'db_host' => '127.0.0.1',
                 'db_port' => 3306,
-                'db_database' => 'upi_gateway_prod',
+                'db_database' => 'payyearth_prod',
                 'db_username' => 'upi_user',
                 'db_password' => 'secret"with"quotes',
-                'app_name' => 'Production UPI Gateway',
+                'app_name' => 'Production PayYearth',
                 'app_url' => 'https://payments.example.com',
             ]);
 
@@ -203,10 +203,10 @@ class CpanelInstallerTest extends TestCase
                 'db_connection' => 'mysql',
                 'db_host' => '127.0.0.1',
                 'db_port' => 3306,
-                'db_database' => 'upi_gateway_prod',
+                'db_database' => 'payyearth_prod',
                 'db_username' => 'upi_user',
                 'db_password' => '',
-                'app_name' => 'UPI Gateway',
+                'app_name' => 'PayYearth',
                 'app_url' => 'https://payments.example.com',
             ]);
 
@@ -768,7 +768,7 @@ class CpanelInstallerTest extends TestCase
 
             $this->assertSame(1, $exitCode);
             $this->assertStringContainsString('Missing Application Dependencies', $stdout);
-            $this->assertStringContainsString('upi-gateway-production.zip', $stdout);
+            $this->assertStringContainsString('scripts/build-release.sh', $stdout);
             $this->assertStringContainsString('SETUP ERROR', $stdout);
         } finally {
             @unlink($tempDir.'/public/index.php');
@@ -956,7 +956,7 @@ class CpanelInstallerTest extends TestCase
         mkdir($tempDir.'/public/build/assets', 0755, true);
         file_put_contents($tempDir.'/public/build/manifest.json', '{"test": true}');
         file_put_contents($tempDir.'/public/build/assets/test.css', 'body { color: red; }');
-        file_put_contents($tempDir.'/public/deployment-check.json', '{"application":"upi-gateway","public_assets":true}');
+        file_put_contents($tempDir.'/public/deployment-check.json', '{"application":"payyearth","public_assets":true}');
         file_put_contents($tempDir.'/.env', 'SECRET=hidden');
         copy(base_path('index.php'), $tempDir.'/index.php');
         file_put_contents($tempDir.'/public/index.php', "<?php echo 'LARAVEL_APP';\n");

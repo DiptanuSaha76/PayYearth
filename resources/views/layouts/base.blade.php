@@ -5,7 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') · {{ config('app.name') }}</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f46e5'/><path d='M18 5 8 18h7l-1 9 10-13h-7z' fill='white'/></svg>">
+    <meta name="description" content="@yield('meta_description', config('app.name').' — self-hosted UPI payment infrastructure for Indian merchants: dynamic UPI QR checkout, payment verification, signed webhooks and a developer API.')">
+    <meta name="application-name" content="{{ config('app.name') }}">
+    <meta property="og:site_name" content="{{ config('app.name') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="@yield('title', 'Dashboard') · {{ config('app.name') }}">
+    <meta property="og:description" content="@yield('meta_description', 'UPI QR checkout, payment verification, signed webhooks and a developer API for Indian merchants.')">
+    <meta property="og:image" content="{{ asset('brand/icon-512.png') }}">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="alternate icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
+    <meta name="theme-color" content="#4338ca">
     {{-- Google Fonts: Inter (sans) + JetBrains Mono (code) --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

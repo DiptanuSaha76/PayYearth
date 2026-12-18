@@ -77,6 +77,17 @@
         </div>
     </div>
 @endif
+@if ($order->verificationAssurance() === 'provider_unofficial')
+    <div class="mb-6 rounded-xl bg-amber-50 px-5 py-4 text-sm text-amber-900 ring-1 ring-amber-200">
+        <div class="flex items-start gap-3">
+            <x-icon name="alert" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+                <span class="font-bold">Unofficial payment detection</span>
+                <p class="mt-0.5 text-amber-800 leading-relaxed">This order was marked paid from Paytm for Business's undocumented status endpoint, which returns unsigned responses and is not bank-verified. Confirm the credit in your Paytm Business app or bank statement before fulfilling high-value orders.</p>
+            </div>
+        </div>
+    </div>
+@endif
 @if ($competingReviewOrders->isNotEmpty())
     <div class="mb-6 rounded-xl bg-red-50 p-5 text-red-900 ring-1 ring-red-300">
         <div class="flex items-start gap-3">
