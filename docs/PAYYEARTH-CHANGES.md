@@ -88,3 +88,16 @@ Upstream at `1c221cf` has 6 failing tests on SQLite. All 6 pass in PayYearth.
 - Tracked `vendor/` restored byte-for-byte to the upstream commit (an earlier Composer run had regenerated two autoload files).
 - Git remote `upstream` keeps fetch access but its push URL is disabled.
 - `/screenshots` excluded from release archives.
+
+---
+
+# PHP compatibility stabilization (Dec 2026)
+
+**Problem.** A `composer update` run on PHP 8.4 locked Symfony 8.x components (`symfony/clock`, `css-selector`, `event-dispatcher`, `string`, `translation`, `yaml`), which require PHP ≥ 8.4.1. With that lock, `composer install` fails on PHP 8.2/8.3, including the production VPS (Ubuntu 24.04, PHP 8.3.6).
+
+**Fix.**
+- `composer.json`: added `"platform": { "php": "8.2.0" }` under `config` (the only change to that file).
+- `composer.lock`: regenerated with `composer update --with-all-dependencies` (no `--ignore-platform-reqs`). The six Symfony packages are now on the 7.4 LTS line, `laravel/pint` (dev) is 1.30.7 (1.31+ requires PHP 8.3), and seven dev tools received patch/minor updates. Laravel stays on 12.77.0. All 114 locked packages accept PHP 8.2.0 and 8.3.6; the lock records `platform-overrides: {"php": "8.2.0"}`.
+- `vendor/`: rebuilt with `composer install --no-dev --optimize-autoloader` from the new lock (79 production packages, all dist installs, Composer platform check now requires PHP ≥ 8.2.0).
+- `package.json`: Vite floor raised to `^7.3.8` so a fresh resolution can never select a version affected by GHSA-p4f5-76q4-ffq7 (critical; Vite dev server RCE, 7.0.0–7.3.7). The lock already had 7.3.8; no locked npm package changed.
+- `database/.gitignore`: removed `!database.sqlite`, which explicitly un-ignored `database/database.sqlite`. All SQLite files under `database/` are now ignored.

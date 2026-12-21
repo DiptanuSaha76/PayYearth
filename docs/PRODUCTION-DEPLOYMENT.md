@@ -6,37 +6,27 @@ Replace `pay.example.com`, `/var/www/payyearth` and the database credentials wit
 
 ---
 
-## 0. Before the first production release: update dependencies
+## 0. Dependencies and PHP compatibility
 
-The locked Composer dependencies (inherited from upstream) have published security advisories. The CI `composer audit` step fails until they are updated, and they should be updated before handling live payments. Checked against Packagist's advisory database on 18 Dec 2026:
+PayYearth supports **PHP 8.2 and newer** (tested on PHP 8.3.6 with MySQL 8.0.46, the reference production stack). `composer.json` pins Composer's platform to PHP 8.2.0:
 
-| Package | Locked | Advisories | Fixed in (at least) |
-|---|---|---|---|
-| laravel/framework | 12.69.2 | 29 (2 high) | 12.77.0 |
-| symfony/http-foundation | 7.4.23 | 8 (3 high) | 7.4.27 |
-| symfony/http-kernel | 7.4.23 | 7 (2 high) | 7.4.27 |
-| symfony/mime | 7.4.22 | 5 (3 high) | 7.4.27 |
-| symfony/mailer | 7.4.22 | 4 | 7.4.27 |
-| symfony/routing | 7.4.23 | 5 | 7.4.27 |
-| symfony/error-handler | 7.4.22 | 1 | 7.4.27 |
-| guzzlehttp/guzzle | 7.15.5 | 6 (1 high) | 7.19.1 |
-| guzzlehttp/psr7 | 2.13.1 | 1 | 2.13.4 |
-| league/commonmark | 2.10.3 | 3 | 2.10.9 |
-| nesbot/carbon | 3.14.0 | 2 | 3.15.2 |
-| vlucas/phpdotenv | 5.7.0 | 2 | 5.8.1 |
-| laravel/pint (dev only) | 1.30.4 | 1 | 1.30.7 |
+```json
+"config": { "platform": { "php": "8.2.0" } }
+```
 
-On a machine with PHP 8.2+, Composer and internet access, from the project root:
+Because of this, `composer update` resolves dependencies for PHP 8.2 even when you run it on PHP 8.4 or 8.5, so it cannot select packages (such as Symfony 8.x) that would fail on an 8.2/8.3 server. Never run `composer update --ignore-platform-reqs` for this project.
+
+To update dependencies later, on any machine with PHP 8.2+, Composer and internet access:
 
 ```bash
-composer update laravel/framework "symfony/*" "guzzlehttp/*" league/commonmark nesbot/carbon vlucas/phpdotenv laravel/pint --with-all-dependencies
-composer audit                       # must report no advisories
-php artisan test                     # full suite (SQLite)
-composer install --no-dev --optimize-autoloader   # refresh the committed production vendor/
+composer update --with-all-dependencies
+composer audit                                     # must report no advisories
+php artisan test
+composer install --no-dev --optimize-autoloader    # refresh the committed production vendor/
 git add composer.lock vendor bootstrap/cache/packages.php
 ```
 
-`vendor/` is committed for shared-hosting deployments, so commit the refreshed production `vendor/` together with `composer.lock`.
+`vendor/` is committed for shared-hosting deployments, so commit the refreshed production `vendor/` together with `composer.lock`. Front-end dependencies are separate: run `npm audit` and `npm run build`, and commit `package-lock.json` and `public/build/`.
 
 ## 1. Server packages
 
