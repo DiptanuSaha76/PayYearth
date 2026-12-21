@@ -108,6 +108,13 @@ class SecurityRemediationsTest extends TestCase
             'password' => 'password12345',
         ])->assertRedirect(route('dashboard'));
 
+        // End the merchant's real session before switching to the admin.
+        // Since Laravel 12.7x, SessionGuard::login() stores the merchant's
+        // password_hash_web in the session; switching identities with
+        // actingAs() alone leaves that hash behind, and AuthenticateSession
+        // (correctly) logs the mismatched session out with a 302 to /login.
+        $this->post(route('logout'))->assertRedirect(route('login'));
+
         $admin = User::create([
             'name' => 'Admin',
             'email' => 'admin-registration@example.com',
@@ -118,6 +125,37 @@ class SecurityRemediationsTest extends TestCase
         $this->actingAs($admin)->get(route('admin.merchants'))->assertOk()->assertSee($merchant->email);
         $this->actingAs($admin)->post(route('admin.merchants.toggle', $merchant))->assertRedirect();
         $this->assertFalse($merchant->fresh()->is_active);
+    }
+
+    public function test_session_cannot_switch_from_merchant_to_admin_without_signing_in(): void
+    {
+        $merchant = $this->createMerchant();
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin-session-switch@example.com',
+            'password' => 'adminpass12345',
+            'role' => 'admin',
+        ]);
+
+        $this->post('/login', ['email' => $merchant->email, 'password' => 'password12345'])
+            ->assertRedirect(route('dashboard'));
+
+        // Swapping the authenticated user in-process while the session still
+        // carries the merchant's password hash must not grant admin access,
+        // even with password confirmation bypassed.
+        $this->withoutMiddleware(RequirePassword::class);
+        $this->actingAs($admin)->get(route('admin.merchants'))->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        // A genuine admin sign-in works, and the admin area still requires
+        // password confirmation.
+        $this->withMiddleware(RequirePassword::class);
+        // The earlier bounce stored /admin/merchants as the intended URL.
+        $this->post('/login', ['email' => $admin->email, 'password' => 'adminpass12345'])
+            ->assertRedirect(route('admin.merchants'));
+        $this->get(route('admin.merchants'))->assertRedirect(route('password.confirm'));
+        $this->post('/confirm-password', ['password' => 'adminpass12345'])->assertRedirect();
+        $this->get(route('admin.merchants'))->assertOk()->assertSee($merchant->email);
     }
 
     public function test_public_registration_allowed_when_enabled(): void

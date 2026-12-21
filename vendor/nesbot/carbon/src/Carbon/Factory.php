@@ -41,6 +41,9 @@ use Throwable;
  * @method Carbon              createFromDate($year = null, $month = null, $day = null, $timezone = null)                                                           Create a Carbon instance from just a date. The time portion is set to now.
  * @method ?Carbon             createFromFormat($format, $time, $timezone = null)                                                                                   Create a Carbon instance from a specific format.
  * @method ?Carbon             createFromIsoFormat(string $format, string $time, $timezone = null, ?string $locale = 'en', ?TranslatorInterface $translator = null) Create a Carbon instance from a specific ISO format (same replacements as ->isoFormat()).
+ *                                                                                                                                                                  Era tokens (N to NNNNN, y, yy, yyy, yyyy, yo) are read with the "eras" of $locale: the era name gives the
+ *                                                                                                                                                                  era and the year is the year of this era, so 'D MMMM N y' with 'th' reads '29 กุมภาพันธ์ พ.ศ. 2567' as
+ *                                                                                                                                                                  2024-02-29. Without any N token, the era of today's date in this locale is used.
  * @method ?Carbon             createFromLocaleFormat(string $format, string $locale, string $time, $timezone = null)                                               Create a Carbon instance from a specific format and a string in a given language.
  * @method ?Carbon             createFromLocaleIsoFormat(string $format, string $locale, string $time, $timezone = null)                                            Create a Carbon instance from a specific ISO format and a string in a given language.
  * @method Carbon              createFromTime($hour = 0, $minute = 0, $second = 0, $timezone = null)                                                                Create a Carbon instance from just a time. The date portion is set to today.
@@ -67,7 +70,15 @@ use Throwable;
  * @method mixed               executeWithLocale(string $locale, callable $func)                                                                                    Set the current locale to the given, execute the passed function, reset the locale to previous one,
  *                                                                                                                                                                  then return the result of the closure (or null if the closure was void).
  * @method Carbon              fromSerialized($value, array $options = [])                                                                                          Create an instance from a serialized string.
- *                                                                                                                                                                  If $value is not from a trusted source, consider using the allowed_classes option to limit
+ *                                                                                                                                                                  Unserializing object can lead to arbitrary execution of period filters, and assignation
+ *                                                                                                                                                                  of unvalidated values to properties.
+ *                                                                                                                                                                  You should never unserialize a value from not from a trusted source. Ensure you unserialize
+ *                                                                                                                                                                  only strings coming from storage no unauthorized party can read nor write, prefer to exchange
+ *                                                                                                                                                                  data with other systems via static formats such as JSON.
+ *                                                                                                                                                                  If the data has to transit via untrusted systems before unserialization, then you should
+ *                                                                                                                                                                  sign it cryptographically (with HMAC or OpenSSL for example), and verify the signature
+ *                                                                                                                                                                  before unserializing it.
+ *                                                                                                                                                                  If the content of $value is unknown, consider using the allowed_classes option to limit
  *                                                                                                                                                                  the types of objects that can be built, for instance:
  * @method array               getAvailableLocales()                                                                                                                Returns the list of internally available locales and already loaded custom locales.
  *                                                                                                                                                                  (It will ignore custom translator dynamic loading.)
@@ -535,7 +546,7 @@ class Factory
         // E.g. "1975-5-1" (Y-n-j) will still be parsed correctly when "Y-m-d" is supplied as the format.
         // To ensure we're really testing against our desired format, perform an additional regex validation.
 
-        return $this->matchFormatPattern($date, preg_quote($format, '/'), $this->regexFormats);
+        return $this->matchFormatPattern($date, preg_quote($format, '/'), $this->getRegexFormats());
     }
 
     /**
@@ -549,7 +560,7 @@ class Factory
      */
     public function hasFormatWithModifiers(string $date, string $format): bool
     {
-        return $this->matchFormatPattern($date, $format, array_merge($this->regexFormats, $this->regexFormatModifiers));
+        return $this->matchFormatPattern($date, $format, array_merge($this->getRegexFormats(), $this->regexFormatModifiers));
     }
 
     /**
@@ -795,6 +806,26 @@ class Factory
         }
 
         return $testNow;
+    }
+
+    /**
+     * Format regex patterns, including the ones of format characters that are
+     * only available in the current PHP version.
+     *
+     * @return array<string, string>
+     */
+    private function getRegexFormats(): array
+    {
+        $regexFormats = $this->regexFormats;
+
+        if (PHP_VERSION_ID >= 8_02_00) {
+            // Expanded years, available as format characters since PHP 8.2.
+            // "X" always carries a sign, "x" only for negative years or years longer than 4 digits.
+            $regexFormats['X'] = '([+-][0-9]{4,})';
+            $regexFormats['x'] = '([+-]?[0-9]{4,})';
+        }
+
+        return $regexFormats;
     }
 
     /**
