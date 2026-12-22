@@ -23,10 +23,12 @@ composer update --with-all-dependencies
 composer audit                                     # must report no advisories
 php artisan test
 composer install --no-dev --optimize-autoloader    # refresh the committed production vendor/
-git add composer.lock vendor bootstrap/cache/packages.php
+git add composer.lock vendor
 ```
 
-`vendor/` is committed for shared-hosting deployments, so commit the refreshed production `vendor/` together with `composer.lock`. Front-end dependencies are separate: run `npm audit` and `npm run build`, and commit `package-lock.json` and `public/build/`.
+`vendor/` is committed for shared-hosting deployments, so commit the refreshed production `vendor/` together with `composer.lock`. Always run `composer install --no-dev` immediately before committing: committing `vendor/` after a plain `composer install` records development packages in `vendor/composer/` (their code is git-ignored), and the GitHub `main` archive then fails to boot. The build workflow rejects such commits.
+
+Generated Laravel caches in `bootstrap/cache/*.php` (`packages.php`, `services.php`, `config.php`, `events.php`, `routes-v7.php`) are git-ignored and must never be committed. Laravel rebuilds `packages.php` from `vendor/composer/installed.json` on first boot; the release build (`scripts/build-release.sh`) deletes any stale copies and runs `php artisan package:discover` against the production-only `vendor/`. Front-end dependencies are separate: run `npm audit` and `npm run build`, and commit `package-lock.json` and `public/build/`.
 
 ## 1. Server packages
 

@@ -1,8 +1,15 @@
 """Validate a production ZIP or a GitHub-style ZIP with one wrapper directory."""
 import json
 from pathlib import PurePosixPath
+import re
 import sys
 import zipfile
+
+# Providers of development-only packages that must never be registered in a
+# production manifest (bootstrap/cache/packages.php).
+DEV_PROVIDER_NAMESPACES = (
+    'Laravel\\Pail\\', 'Laravel\\Sail\\', 'PHPUnit\\', 'Mockery\\', 'NunoMaduro\\Collision\\',
+)
 
 
 def check(filename):
@@ -17,13 +24,32 @@ def check(filename):
         required = [
             'artisan', 'vendor/autoload.php', 'public/build/manifest.json', 'index.php', 'install.php',
             'public/index.php', 'public/install.php', '.htaccess', 'public/.htaccess', '.env.example',
-            'bootstrap/cache/packages.php', 'docs/DEPLOYMENT.md',
+            'docs/DEPLOYMENT.md',
             'app/Support/DeploymentUrl.php', 'app/Support/DeploymentFilesystem.php',
             'app/Support/DeploymentConfiguration.php', 'app/Http/Middleware/SetDeploymentBasePath.php',
             'public/deployment-check.json', 'deployment-private-check.txt',
         ]
+        # A production ZIP (no wrapper directory) ships a freshly discovered
+        # package manifest. A Git archive (one wrapper directory, e.g. GitHub's
+        # main.zip) must not contain generated manifests at all; Laravel rebuilds
+        # packages.php from vendor/composer/installed.json on first boot.
+        is_release_zip = prefix == ''
+        if is_release_zip:
+            required.append('bootstrap/cache/packages.php')
         for name in required:
             assert name in files, f'Missing runtime file: {name}'
+        cache_manifests = sorted(n for n in files if re.fullmatch(r'bootstrap/cache/[^/]+\.php', n))
+        allowed_manifests = ['bootstrap/cache/packages.php'] if is_release_zip else []
+        assert cache_manifests == allowed_manifests, f'Unexpected generated Laravel manifests: {cache_manifests}'
+        if is_release_zip:
+            manifest_php = archive.read(prefix + 'bootstrap/cache/packages.php').decode()
+            for namespace in DEV_PROVIDER_NAMESPACES:
+                assert namespace.replace('\\', '\\\\') not in manifest_php and namespace not in manifest_php, \
+                    f'Development-only provider in packages.php: {namespace}'
+        installed = json.loads(archive.read(prefix + 'vendor/composer/installed.json'))
+        assert installed.get('dev') is False, 'vendor/ metadata comes from a development install (installed.json dev != false)'
+        for dev_package in installed.get('dev-package-names', []):
+            assert not any(n.startswith(f'vendor/{dev_package}/') for n in files), f'Development package in vendor/: {dev_package}'
         forbidden = ['.git/', 'tests/', 'node_modules/', 'vendor/phpunit/', 'vendor/mockery/', 'vendor/fakerphp/']
         for name in files:
             path = PurePosixPath(name)

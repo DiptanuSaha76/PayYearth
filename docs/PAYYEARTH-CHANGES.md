@@ -101,3 +101,20 @@ Upstream at `1c221cf` has 6 failing tests on SQLite. All 6 pass in PayYearth.
 - `vendor/`: rebuilt with `composer install --no-dev --optimize-autoloader` from the new lock (79 production packages, all dist installs, Composer platform check now requires PHP ≥ 8.2.0).
 - `package.json`: Vite floor raised to `^7.3.8` so a fresh resolution can never select a version affected by GHSA-p4f5-76q4-ffq7 (critical; Vite dev server RCE, 7.0.0–7.3.7). The lock already had 7.3.8; no locked npm package changed.
 - `database/.gitignore`: removed `!database.sqlite`, which explicitly un-ignored `database/database.sqlite`. All SQLite files under `database/` are now ignored.
+
+---
+
+# Release build fix: stale package manifest (Dec 2026)
+
+**Failure.** The "Build Production Package" workflow on `main` (run 50877977482) stopped at "Running explicit Laravel package discovery in staging" with `Class "Laravel\Pail\PailServiceProvider" not found`.
+
+**Root cause.** `bootstrap/cache/packages.php` was tracked in Git (upstream whitelisted it with `!packages.php` in `bootstrap/cache/.gitignore`), and the committed copy came from a development install, so it listed Pail, Sail and Collision. The release script exports the commit with `git archive`, runs `composer install --no-dev --no-scripts`, then `php artisan package:discover`. Laravel loads the existing manifest while booting artisan, before discovery can rebuild it, and the dev-only provider class is not installed.
+
+The same commit also tracked `vendor/composer/*` metadata from a development install (`installed.json` `dev: true`, autoload files for PHPUnit, Mockery, DeepCopy and Collision) while the dev packages themselves are git-ignored, so a GitHub `main` archive failed on the first `require` in `vendor/autoload.php`.
+
+**Fix.**
+- Stopped tracking `bootstrap/cache/packages.php`; `/bootstrap/cache/*.php` is ignored and `bootstrap/cache/.gitignore` is `*` / `!.gitignore`.
+- `scripts/lib/laravel-package-discovery.sh` (used by `scripts/build-release.sh`): deletes every generated manifest in `bootstrap/cache`, runs `package:discover` against the production `vendor/`, and fails if any `packages-dev` package from `composer.lock` appears in the manifest.
+- Restored the six `vendor/composer/*` metadata files from `composer install --no-dev --optimize-autoloader` (no package code changed).
+- Workflow: runs `tests/Release/package-discovery-regression.sh` before packaging, also runs on pull requests to `main` (publishing stays main/tag-only), checks that the `main` archive has no generated manifests and production-only `vendor/` metadata, and no longer copies `packages.php` back into `main`.
+- `tests/Hosting/check_package.py`: release ZIPs must contain a dev-provider-free `packages.php` and no other cache files; Git archives must contain none; `vendor/composer/installed.json` must be a production install with no dev package directories.

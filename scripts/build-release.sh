@@ -73,6 +73,8 @@ if [[ ! "${VERSION}" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || [[ "${VERSION}" == *"
 fi
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=lib/laravel-package-discovery.sh
+source "${PROJECT_ROOT}/scripts/lib/laravel-package-discovery.sh"
 
 # Verify git commit exists
 if ! RESOLVED_COMMIT="$(git -C "${PROJECT_ROOT}" rev-parse --verify "${COMMIT}^{commit}" 2>/dev/null)"; then
@@ -201,23 +203,17 @@ fi
         --no-scripts
 )
 
-# Run explicit Laravel package discovery
-log_info "Running explicit Laravel package discovery in staging..."
-(
-    cd "${TMP_STAGING_DIR}"
-    php artisan package:discover --ansi
-)
-
-# Verify packages.php was created in bootstrap/cache
-if [[ ! -f "${TMP_STAGING_DIR}/bootstrap/cache/packages.php" ]]; then
-    log_error "Laravel package discovery failed: 'bootstrap/cache/packages.php' not found."
+# Run explicit Laravel package discovery against the production-only vendor/.
+# Stale generated manifests (packages.php, services.php, events.php, config.php,
+# routes-v7.php) are removed first: a manifest from a development install lists
+# dev-only providers such as Laravel\Pail\PailServiceProvider, and Laravel loads
+# it while booting artisan, before discovery can rebuild it.
+log_info "Removing stale Laravel manifests and running package discovery in staging..."
+if ! payyearth_discover_packages "${TMP_STAGING_DIR}"; then
+    log_error "Laravel package discovery failed in staging."
     exit 1
 fi
-
-# Ensure no pre-cached runtime configuration or routes exist in the package
-rm -f \
-    "${TMP_STAGING_DIR}/bootstrap/cache/config.php" \
-    "${TMP_STAGING_DIR}/bootstrap/cache/routes-v7.php"
+log_success "Production package manifest generated (no development-only providers)."
 
 # --- 6. Prepare Storage & Runtime Skeleton ------------------------------------
 log_info "Preparing clean storage directory skeleton..."
