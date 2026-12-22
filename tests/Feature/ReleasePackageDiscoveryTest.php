@@ -21,7 +21,7 @@ class ReleasePackageDiscoveryTest extends TestCase
 {
     private function git(string ...$args): ?string
     {
-        if (! is_dir(base_path('.git'))) {
+        if (! file_exists(base_path('.git'))) {
             return null;
         }
 
