@@ -2,8 +2,11 @@
 @section('title', 'API Documentation')
 
 @php
-    $base = url('/api/v1');
-    $exampleBase = 'https://gateway.example.com/api/v1';
+    $separateHosts = \App\Support\Domains::enabled();
+    $base = \App\Support\Domains::apiBase();
+    $path = (string) parse_url($base, PHP_URL_PATH);
+    $exampleBase = $separateHosts ? $base : 'https://gateway.example.com/api/v1';
+    $examplePay = $separateHosts ? \App\Support\Domains::checkoutBase() : 'https://gateway.example.com/pay';
 @endphp
 
 @push('head')
@@ -43,7 +46,7 @@
         <aside class="hidden lg:block">
             <nav class="sticky top-24 space-y-6 text-sm" id="docs-nav">
                 @foreach ([
-                    'Getting Started' => ['intro' => 'Introduction', 'auth' => 'Live authentication', 'sandbox' => 'Sandbox authentication'],
+                    'Getting Started' => ['intro' => 'Introduction'] + ($separateHosts ? ['hosts' => 'Hosts and versioning'] : []) + ['auth' => 'Live authentication', 'sandbox' => 'Sandbox authentication'],
                     'Orders' => ['create' => 'Create payment order', 'status' => 'Check order status', 'object' => 'Response fields'],
                     'UPI Accounts' => ['accounts' => 'List accounts', 'rotation' => 'Rotation & limits'],
                     'Webhooks' => ['webhooks' => 'Events', 'verify' => 'Verify signature'],
@@ -71,7 +74,7 @@
             <nav class="lg:hidden -mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-label="Documentation sections">
                 <label for="docs-mobile-nav" class="block text-xs font-bold uppercase tracking-wider text-slate-500">On this page</label>
                 <select id="docs-mobile-nav" class="mt-2 w-full rounded-lg ring-1 ring-inset ring-slate-300 bg-white text-sm px-3 py-2">
-                    @foreach (['intro' => 'Introduction', 'auth' => 'Live API authentication', 'sandbox' => 'Sandbox API authentication', 'create' => 'Create payment order', 'status' => 'Check order status', 'object' => 'API response fields', 'webhooks' => 'Webhook integration', 'verify' => 'Webhook signature verification', 'errors' => 'Error codes', 'sdks' => 'Code examples'] as $id => $label)
+                    @foreach (['intro' => 'Introduction'] + ($separateHosts ? ['hosts' => 'Hosts and versioning'] : []) + ['auth' => 'Live API authentication', 'sandbox' => 'Sandbox API authentication', 'create' => 'Create payment order', 'status' => 'Check order status', 'object' => 'API response fields', 'webhooks' => 'Webhook integration', 'verify' => 'Webhook signature verification', 'errors' => 'Error codes', 'sdks' => 'Code examples'] as $id => $label)
                         <option value="#{{ $id }}">{{ $label }}</option>
                     @endforeach
                 </select>
@@ -99,6 +102,28 @@
                     @endforeach
                 </div>
             </section>
+
+            @if ($separateHosts)
+            <section id="hosts" class="section-anchor">
+                <h2 class="text-2xl font-bold tracking-tight text-slate-900">Hosts and versioning</h2>
+                <p class="mt-3 text-slate-600">The version is part of the path. Breaking changes would ship under a new version; <code class="kbd">v1</code> keeps its current behaviour.</p>
+                <div class="mt-4 overflow-x-auto rounded-xl ring-1 ring-slate-200">
+                    <table class="min-w-full divide-y divide-slate-100 text-sm">
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach ([
+                                [$base, 'API base URL for all new integrations.'],
+                                [\App\Support\Domains::origin('checkout'), 'Hosted checkout. Always use the payment_url from the API; do not build it yourself.'],
+                                [\App\Support\Domains::origin('merchant'), 'Merchant dashboard: API keys, webhook URLs and allowed redirect hostnames.'],
+                                [\App\Support\Domains::origin('main').'/api/v1', 'Previous API base URL. Still works with the same keys, limits and responses.'],
+                            ] as [$hostUrl, $purpose])
+                                <tr><td class="px-4 py-3 font-mono text-[13px] text-slate-800 whitespace-nowrap align-top">{{ $hostUrl }}</td><td class="px-4 py-3 text-slate-600">{{ $purpose }}</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mt-3 text-sm text-slate-500">The API sends no CORS headers for browser origins. Call it from your server only.</p>
+            </section>
+            @endif
 
             {{-- Authentication --}}
             <section id="auth" class="section-anchor">
@@ -142,7 +167,7 @@ Content-Type: application/json"])
             <section id="create" class="section-anchor">
                 <div class="flex items-center gap-3 mb-1">
                     <span class="rounded-md bg-emerald-100 px-2.5 py-1 font-mono text-xs font-bold text-emerald-700 tracking-wide">POST</span>
-                    <code class="text-sm text-slate-500 font-mono">/api/v1/orders</code>
+                    <code class="text-sm text-slate-500 font-mono">{{ $path }}/orders</code>
                 </div>
                 <h2 class="text-2xl font-bold tracking-tight text-slate-900">Create payment order</h2>
                 <p class="mt-3 text-slate-600">Creates a pending order and returns a hosted <code class="kbd">payment_url</code>. Live credentials use Live payment processing; Sandbox credentials return the internal TEST checkout. The server ignores client attempts to select an environment.</p>
@@ -206,7 +231,7 @@ Content-Type: application/json"])
     "test": false,
     "utr": null,
     "submitted_utr": null,
-    "payment_url": "https://gateway.example.com/pay/ORDAB12CD34EF56GH78",
+    "payment_url": "'.$examplePay.'/ORDAB12CD34EF56GH78",
     "upi_intent": "upi://pay?pa=merchant@upi&am=199.00&tr=ORDAB12CD34EF56GH78",
     "customer": {"name": null, "email": null, "mobile": null},
     "paid_at": null,
@@ -220,7 +245,7 @@ Content-Type: application/json"])
             <section id="status" class="section-anchor">
                 <div class="flex items-center gap-3 mb-1">
                     <span class="rounded-md bg-sky-100 px-2.5 py-1 font-mono text-xs font-bold text-sky-700 tracking-wide">GET</span>
-                    <code class="text-sm text-slate-500 font-mono">/api/v1/orders/{order_id | client_order_id}</code>
+                    <code class="text-sm text-slate-500 font-mono">{{ $path }}/orders/{order_id | client_order_id}</code>
                 </div>
                 <h2 class="text-2xl font-bold tracking-tight text-slate-900">Check order status</h2>
                 <p class="mt-3 text-slate-600">Accepts either <code class="kbd">order_id</code> or <code class="kbd">client_order_id</code>. Live credentials may check a pending provider payment; Sandbox credentials only read simulated state and never contact a provider. Orders are visible only with credentials for the same merchant and environment. <span class="font-semibold text-slate-800">Fulfil only after this endpoint or a verified webhook reports <code class="kbd">paid</code></span>.</p>
@@ -242,7 +267,7 @@ Content-Type: application/json"])
     "test": false,
     "utr": "427123456789",
     "submitted_utr": null,
-    "payment_url": "https://gateway.example.com/pay/ORDAB12CD34EF56GH78",
+    "payment_url": "'.$examplePay.'/ORDAB12CD34EF56GH78",
     "upi_intent": "upi://pay?pa=merchant@upi&am=199.00&tr=ORDAB12CD34EF56GH78",
     "customer": {"name": null, "email": null, "mobile": null},
     "paid_at": "2026-11-07T12:10:00+05:30",
@@ -293,7 +318,7 @@ Content-Type: application/json"])
             <section id="accounts" class="section-anchor">
                 <div class="flex items-center gap-3 mb-1">
                     <span class="rounded-md bg-sky-100 px-2.5 py-1 font-mono text-xs font-bold text-sky-700 tracking-wide">GET</span>
-                    <code class="text-sm text-slate-500 font-mono">/api/v1/accounts</code>
+                    <code class="text-sm text-slate-500 font-mono">{{ $path }}/accounts</code>
                 </div>
                 <h2 class="text-2xl font-bold tracking-tight text-slate-900">List UPI accounts</h2>
                 <p class="mt-3 text-slate-600">Returns all of your Live UPI accounts and their capacity. Sandbox credentials return <code class="kbd">environment: sandbox</code>, a null rotation mode, and an empty data array so Live account details never enter the TEST path.</p>
@@ -385,7 +410,7 @@ Content-Type: application/json"])
     "test": false,
     "utr": "4271234567890",
     "submitted_utr": null,
-    "payment_url": "https://gateway.example.com/pay/ORDAB12CD34EF56GH78",
+    "payment_url": "'.$examplePay.'/ORDAB12CD34EF56GH78",
     "upi_intent": "upi://pay?pa=merchant@upi&am=199.00&tr=ORDAB12CD34EF56GH78",
     "customer": {"name": null, "email": null, "mobile": null},
     "paid_at": "2026-11-07T12:10:00+05:30",
@@ -554,9 +579,9 @@ Content-Type: application/json"])
                 @php
                 $guzzleCode = implode("\n", [
                     '<?php',
-                    '$client = new GuzzleHttp\\Client(["base_uri" => "' . $exampleBase . '"]);',
+                    '$client = new GuzzleHttp\\Client(["base_uri" => "' . $exampleBase . '/"]);',
                     '',
-                    '$res = $client->post("/orders", [',
+                    '$res = $client->post("orders", [',
                     '    "headers" => [',
                     '        "X-Api-Key"    => getenv("PAYMENT_API_KEY"),',
                     '        "X-Api-Secret" => getenv("PAYMENT_API_SECRET"),',

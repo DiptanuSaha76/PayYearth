@@ -1,17 +1,18 @@
 <?php
 
-use App\Http\Controllers\Api\AccountApiController;
-use App\Http\Controllers\Api\OrderApiController;
+use App\Support\Domains;
 use Illuminate\Support\Facades\Route;
 
-// API key and per-IP throttling is handled inside AuthenticateApiKey.
-Route::prefix('v1')->group(function () {
-    Route::middleware(['api.key'])->group(function () {
-        Route::get('accounts', [AccountApiController::class, 'index']);
-        Route::get('orders/{orderNo}', [OrderApiController::class, 'show']);
-    });
+// Laravel adds the /api prefix and the `api` middleware group to this file.
+if (! Domains::enabled()) {
+    Route::group([], __DIR__.'/api_v1.php');
 
-    // Flash-sale order creation has a separate per-merchant key bucket
-    // (1000/min by default), while retaining the shared per-IP abuse limit.
-    Route::post('orders', [OrderApiController::class, 'store'])->middleware('api.key:order_create');
-});
+    return;
+}
+
+// /api/v1/... stays available on the main host for integrations created before
+// api.* existed, and on the API host so that only the hostname has to change.
+// The canonical https://api.<domain>/v1/... is registered in bootstrap/app.php.
+foreach ([Domains::API, Domains::MAIN] as $portal) {
+    Route::domain(Domains::host($portal))->group(__DIR__.'/api_v1.php');
+}

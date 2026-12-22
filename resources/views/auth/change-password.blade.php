@@ -3,7 +3,7 @@
 @section('content')
 <div class="max-w-lg">
     <div class="card p-6 space-y-5">
-        <form method="POST" action="{{ route('password.change') }}" class="space-y-5">
+        <form method="POST" action="{{ \App\Support\Domains::route('password.change') }}" class="space-y-5">
             @csrf @method('PUT')
             <div>
                 <label for="current_password" class="label">Current password</label>

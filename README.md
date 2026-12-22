@@ -71,6 +71,7 @@ Open `http://127.0.0.1:8000`, sign in, generate Sandbox keys under **API & Webho
 | Guide | Use it for |
 |---|---|
 | [docs/PRODUCTION-DEPLOYMENT.md](docs/PRODUCTION-DEPLOYMENT.md) | Ubuntu VPS from the command line: Nginx + HTTPS, PHP-FPM, MySQL, Supervisor queue worker, cron scheduler, caching, updates, backups, go-live checklist |
+| [docs/SUBDOMAIN-DEPLOYMENT.md](docs/SUBDOMAIN-DEPLOYMENT.md) | Separate hostnames for the API, merchant dashboard, operations, checkout and docs: DNS, proxy, certificates, Nginx, switch-over, smoke test, rollback |
 | [docs/VPS.md](docs/VPS.md) / [docs/INSTALLATION.md](docs/INSTALLATION.md) | VPS with the browser installer (`/install`) |
 | [docs/CPANEL.md](docs/CPANEL.md) | Shared hosting with cPanel |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Subdomain and subdirectory deployments, panel-specific notes |
@@ -90,7 +91,8 @@ A prebuilt hosting package (with `vendor/` and `public/build/`) can be produced 
 | `SESSION_ENCRYPT=true`, `SESSION_SECURE_COOKIE=true` | Encrypted, HTTPS-only sessions |
 | `QUEUE_CONNECTION`, `CACHE_STORE`, `CACHE_LIMITER` | Shared `database` or `redis` stores |
 | `GATEWAY_VERIFICATION_NODE_ID` | Unique per server/container |
-| `TRUSTED_PROXIES` | Load balancer / CDN addresses (never `*`) |
+| `TRUSTED_PROXIES` | Exact load balancer / CDN addresses (never `*`). Behind HTTPS this enables one-year HSTS including all subdomains |
+| `PAYYEARTH_CORS_ALLOWED_ORIGINS` | Exact browser origins allowed to call the API. Empty by default: browsers cannot call it (changed from earlier releases, which allowed all) |
 | `ALLOW_REGISTRATION` | Public merchant sign-up (default `false`) |
 | `GATEWAY_ENABLE_PAYTM_BUSINESS` | Unofficial Paytm for Business checks (default `false`) |
 | `SUPPORT_EMAIL` | Optional onboarding address shown on the homepage |
@@ -126,7 +128,7 @@ curl -X POST https://pay.example.com/api/v1/orders \
   -d '{"amount": 199, "client_order_id": "INV1001", "redirect_url": "https://shop.example.com/done"}'
 ```
 
-Full reference, including webhook verification examples, is served at `/docs`.
+Full reference, including webhook verification examples, is served at `/docs`. With separate hostnames the API base URL is `https://api.<your-domain>/v1` and the reference is at `https://docs.<your-domain>`; `/api/v1` on the main domain keeps working.
 
 ### Webhooks
 

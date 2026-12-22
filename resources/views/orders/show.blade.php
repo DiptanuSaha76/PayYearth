@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', '₹'.number_format($order->amount, 2))
-@section('back', auth()->user()->isAdmin() && $order->user_id !== auth()->id() ? route('admin.orders') : route('orders.index'))
+@php $onOps = \App\Support\Domains::is(\App\Support\Domains::OPS); @endphp
+@section('back', $onOps || (auth()->user()->isAdmin() && $order->user_id !== auth()->id()) ? route('admin.orders') : route('orders.index'))
 @section('actions')
     <button type="button" data-copy="{{ $order->paymentUrl() }}" class="btn btn-secondary"><x-icon name="copy" class="w-4 h-4" /><span data-copy-label>Copy link</span></button>
     <a href="{{ $order->paymentUrl() }}" target="_blank" class="btn btn-secondary"><x-icon name="external" class="w-4 h-4" /> Open checkout</a>
@@ -102,7 +103,7 @@
                     @foreach ($competingReviewOrders as $competing)
                         <div class="py-2 flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <a href="{{ route('orders.show', $competing) }}" class="font-mono font-bold text-brand-700 hover:underline">{{ $competing->order_no }}</a>
+                                <a href="{{ route($onOps ? 'admin.order.show' : 'orders.show', $competing) }}" class="font-mono font-bold text-brand-700 hover:underline">{{ $competing->order_no }}</a>
                                 @if ($competing->client_order_id && $competing->client_order_id !== $competing->order_no)
                                     <span class="text-slate-600 ml-1">(Ref: {{ $competing->client_order_id }})</span>
                                 @endif
@@ -144,7 +145,7 @@
             @if ($order->webhookLogs->isEmpty())
                 <x-empty icon="link" :title="$webhookUrl ? 'No webhooks sent yet' : 'No webhook URL set'"
                     :text="$webhookUrl ? 'Events are sent when the order status changes.' : 'Add the matching environment webhook URL to receive events.'">
-                    @unless ($webhookUrl)<a href="{{ route('settings') }}" class="btn btn-secondary">Set webhook URL</a>@endunless
+                    @unless ($webhookUrl || $onOps)<a href="{{ route('settings') }}" class="btn btn-secondary">Set webhook URL</a>@endunless
                 </x-empty>
             @else
                 <div class="overflow-x-auto"><table class="min-w-full divide-y divide-slate-100">

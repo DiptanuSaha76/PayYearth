@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Domains;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,7 +45,11 @@ class AuthController extends Controller
                 ->onlyInput('email');
         }
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        // The operations portal accepts administrators only. A merchant with a
+        // correct password gets the same answer as a wrong password.
+        $mayEnter = fn (User $user): bool => ! Domains::is(Domains::OPS) || $user->isAdmin();
+
+        if (! Auth::attemptWhen($credentials, $mayEnter, $request->boolean('remember'))) {
             RateLimiter::hit($rateLimitKey, 60);          // decay 1 min
             $failKey = $this->failCountKey($request);
             $failures = Cache::add($failKey, 1, 900)
@@ -81,7 +86,13 @@ class AuthController extends Controller
         Cache::forget($lockKey);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        // Every ops page needs a password confirmed within 15 minutes. It was
+        // verified by this very request, so do not ask for it twice in a row.
+        if (Domains::is(Domains::OPS)) {
+            $request->session()->put('auth.password_confirmed_at', time());
+        }
+
+        return Domains::intended($request);
     }
 
     // ── Register ──────────────────────────────────────────────────────────────
@@ -122,7 +133,7 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->to(Domains::route('login'));
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

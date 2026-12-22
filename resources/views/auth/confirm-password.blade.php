@@ -2,7 +2,7 @@
 @section('title', 'Confirm your password')
 @section('subtitle', 'Please re-enter your password to continue.')
 @section('content')
-<form method="POST" action="{{ route('password.confirm') }}">
+<form method="POST" action="{{ \App\Support\Domains::route('password.confirm') }}">
     @csrf
     <div class="mb-5">
         <label for="f-password" class="label">Your password</label>
@@ -16,7 +16,10 @@
         Confirm <x-icon name="arrow-right" class="w-4 h-4" />
     </button>
 </form>
+{{-- On the ops portal the dashboard itself needs this confirmation. --}}
+@unless (\App\Support\Domains::is(\App\Support\Domains::OPS))
 <p class="text-sm text-center text-slate-500 mt-8">
     <a href="{{ route('dashboard') }}" class="font-semibold text-brand-600 hover:text-brand-700">Back to dashboard</a>
 </p>
+@endunless
 @endsection

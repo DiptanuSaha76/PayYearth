@@ -1,4 +1,11 @@
-@if ($orders->isEmpty())
+@php
+    // Links stay on the portal being visited; ops views are read-only and audited.
+    $onOps = \App\Support\Domains::is(\App\Support\Domains::OPS);
+    $orderRoute = $onOps ? 'admin.order.show' : 'orders.show';
+@endphp
+@if ($orders->isEmpty() && $onOps)
+    <x-empty icon="receipt" title="No orders yet" text="Orders appear here as merchants receive payments." />
+@elseif ($orders->isEmpty())
     <x-empty icon="receipt" title="No orders yet" text="Create a payment link or call the API to start accepting UPI payments.">
         <a href="{{ route('orders.create') }}" class="btn btn-primary"><x-icon name="plus" class="w-4 h-4" /> Create payment link</a>
     </x-empty>
@@ -18,9 +25,9 @@
         </thead>
         <tbody class="divide-y divide-slate-100 bg-white">
             @foreach ($orders as $order)
-                <tr class="hover:bg-slate-50/80 cursor-pointer transition" data-href="{{ route('orders.show', $order) }}">
+                <tr class="hover:bg-slate-50/80 cursor-pointer transition" data-href="{{ route($orderRoute, $order) }}">
                     <td class="td">
-                        <a href="{{ route('orders.show', $order) }}" class="font-mono text-[13px] font-medium text-slate-900 hover:text-brand-600">{{ $order->order_no }}</a>
+                        <a href="{{ route($orderRoute, $order) }}" class="font-mono text-[13px] font-medium text-slate-900 hover:text-brand-600">{{ $order->order_no }}</a>
                         @if ($order->client_order_id !== $order->order_no)
                             <div class="text-xs text-slate-500 mt-0.5">Ref: {{ $order->client_order_id }}</div>
                         @endif

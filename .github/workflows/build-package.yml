@@ -375,6 +375,9 @@ jobs:
           - **Bundled Assets**: Includes production `vendor/` dependencies, compiled `public/build/` assets, and browser installer (`install.php`).
           - **No SSH, Composer, or Node.js required on your hosting server.**
 
+          ### ⚠️ Breaking Change When Upgrading
+          - **The API no longer accepts calls from browsers by default.** Earlier builds sent `Access-Control-Allow-Origin: *`. Server-to-server integrations are not affected. A browser-based integration needs an individually reviewed, exact origin in `PAYYEARTH_CORS_ALLOWED_ORIGINS`; `*` is refused. Never put API secrets in browser code. Details: `docs/PAYYEARTH-CHANGES.md`.
+
           ### 🛠️ 3-Step Hosting Installation
           1. **Download**: Click the download link above to get `payyearth-production.zip`.
           2. **Upload & Extract**: In cPanel or aaPanel File Manager, upload and extract the ZIP directly into your application directory outside `public_html` or in `/www/wwwroot/domain/`.
