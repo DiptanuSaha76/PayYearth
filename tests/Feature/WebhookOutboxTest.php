@@ -363,6 +363,24 @@ class WebhookOutboxTest extends TestCase
         }
     }
 
+    public function test_database_rejects_a_second_event_with_the_same_order_sequence(): void
+    {
+        $event = $this->pay($this->order());
+        $copy = $event->getAttributes();
+        unset($copy['id']);
+        $copy = ['event_id' => (string) Str::uuid(), 'transition_key' => 'different-transition'] + $copy;
+        try {
+            DB::transaction(fn () => DB::table('webhook_outbox')->insert($copy));
+            $this->fail('One order may use each sequence number only once.');
+        } catch (UniqueConstraintViolationException) {
+            $this->assertDatabaseCount('webhook_outbox', 1);
+        }
+
+        // The number is unique per order, not globally.
+        DB::table('webhook_outbox')->insert(['order_id' => $this->order()->id] + $copy);
+        $this->assertDatabaseCount('webhook_outbox', 2);
+    }
+
     public function test_outbox_sandbox_snapshot_never_uses_live_destination_or_secret_after_model_changes(): void
     {
         $this->merchant->regenerateSandboxApiCredentials();
