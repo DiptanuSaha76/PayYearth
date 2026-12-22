@@ -181,7 +181,9 @@ class DeploymentCompatibilityTest extends TestCase
         $this->assertFileExists(base_path('vendor/autoload.php'));
         $this->assertFileExists(base_path('public/build/manifest.json'));
         $this->assertFileExists(base_path('public/deployment-check.json'));
-        $this->assertFileExists(base_path('bootstrap/cache/packages.php'));
+
+        // Generated manifests are rebuilt per environment and must not be exported.
+        $this->assertSame("*\n!.gitignore\n", file_get_contents(base_path('bootstrap/cache/.gitignore')));
     }
 
     public function test_panel_script_variations_and_extracted_archive_wrapper_preserve_the_real_mount(): void

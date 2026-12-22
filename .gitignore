@@ -43,6 +43,12 @@
 /storage/installer-setup-lock
 /storage/installer-in-progress
 
+# ── Laravel generated runtime caches ────────────────────────────────────────────
+# packages.php, services.php, config.php, events.php and routes-v7.php are
+# rebuilt per environment. A committed manifest from a development install
+# lists dev-only providers (e.g. Laravel Pail) and breaks --no-dev installs.
+/bootstrap/cache/*.php
+
 # ── Database ──────────────────────────────────────────────────────────────────
 /database/*.sqlite
 /database/*.sqlite-journal
