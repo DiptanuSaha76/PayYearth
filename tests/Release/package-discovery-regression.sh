@@ -22,7 +22,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 COMMIT="${1:-HEAD}"
-# shellcheck source=../../scripts/lib/laravel-package-discovery.sh
+# shellcheck source=SCRIPTDIR/../../scripts/lib/laravel-package-discovery.sh
 source "${ROOT}/scripts/lib/laravel-package-discovery.sh"
 
 STAGING="$(mktemp -d "${TMPDIR:-/tmp}/payyearth-discovery-test.XXXXXX")"
@@ -78,6 +78,7 @@ remaining="$(find "${STAGING}/bootstrap/cache" -maxdepth 1 -type f -printf '%f\n
 pass "bootstrap/cache contains only .gitignore and the fresh packages.php"
 
 # ── 5. Manifest contents ──────────────────────────────────────────────────────
+# shellcheck disable=SC2016  # single quotes on purpose: PHP code, $vars are PHP's
 (cd "${STAGING}" && php -r '
     require "vendor/autoload.php";
     $m = require "bootstrap/cache/packages.php";

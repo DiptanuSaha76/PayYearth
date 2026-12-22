@@ -52,6 +52,7 @@ payyearth_discover_packages() {
     fi
 
     # Reject any provider that belongs to a development-only package.
+    # shellcheck disable=SC2016  # single quotes on purpose: PHP code, $vars are PHP's
     (cd "${app_dir}" && php -r '
         $manifest = require "bootstrap/cache/packages.php";
         $lock = json_decode((string) file_get_contents("composer.lock"), true);

@@ -73,7 +73,7 @@ if [[ ! "${VERSION}" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || [[ "${VERSION}" == *"
 fi
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=lib/laravel-package-discovery.sh
+# shellcheck source=SCRIPTDIR/lib/laravel-package-discovery.sh
 source "${PROJECT_ROOT}/scripts/lib/laravel-package-discovery.sh"
 
 # Verify git commit exists
