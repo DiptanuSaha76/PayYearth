@@ -79,6 +79,7 @@ pass "bootstrap/cache contains only .gitignore and the fresh packages.php"
 
 # ── 5. Manifest contents ──────────────────────────────────────────────────────
 (cd "${STAGING}" && php -r '
+    require "vendor/autoload.php";
     $m = require "bootstrap/cache/packages.php";
     $providers = array_merge(...array_values(array_map(fn ($p) => $p["providers"] ?? [], $m)));
     $forbidden = [
