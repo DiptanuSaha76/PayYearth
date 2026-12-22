@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\OrderService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -19,13 +20,15 @@ class OrderApiController extends Controller
         $merchant = $request->user();
         $environment = $request->attributes->get('payment_environment', Order::LIVE);
 
+        $unusedClientOrderId = Rule::unique('orders')->where(fn ($query) => $query
+            ->where('user_id', $merchant->id)
+            ->where('environment', $environment));
+
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:1', 'max:100000', 'decimal:0,2'],
             'client_order_id' => [
                 'required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/',
-                Rule::unique('orders')->where(fn ($query) => $query
-                    ->where('user_id', $merchant->id)
-                    ->where('environment', $environment)),
+                $unusedClientOrderId,
             ],
             'payment_account_id' => [Rule::prohibitedIf($environment === Order::SANDBOX), 'nullable', 'integer'],
             'customer_name' => ['nullable', 'string', 'max:100'],
@@ -40,7 +43,18 @@ class OrderApiController extends Controller
             $this->validateRedirectUrl($merchant, $data['redirect_url']);
         }
 
-        $order = $this->orders->create($merchant, $data, $environment);
+        try {
+            $order = $this->orders->create($merchant, $data, $environment);
+        } catch (UniqueConstraintViolationException $e) {
+            // A simultaneous request may have used this client_order_id after the
+            // check above; the unique index then rejected ours. The transaction is
+            // rolled back, so repeat the same check: it now sees that order and
+            // answers like any other duplicate. If it passes, another unique index
+            // failed, which is a real error.
+            $request->validate(['client_order_id' => [$unusedClientOrderId]]);
+
+            throw $e;
+        }
 
         return response()->json(['success' => true, 'data' => $order->toApiArray()], 201);
     }
