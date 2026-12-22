@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Models\PaymentAccount;
 use App\Policies\PaymentAccountPolicy;
 use App\Support\DeploymentUrl;
+use App\Support\Domains;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
@@ -18,7 +20,11 @@ use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        // Before any route is registered: refuse to run with an ambiguous host setup.
+        Domains::assertValid();
+    }
 
     public function boot(): void
     {
@@ -42,6 +48,12 @@ class AppServiceProvider extends ServiceProvider
             if (str_starts_with(strtolower($appUrl), 'https://') || ! DeploymentUrl::isLocalUrl($appUrl)) {
                 URL::forceScheme('https');
             }
+        }
+
+        // Pagination links otherwise copy the scheme PHP sees, which is plain
+        // http behind a TLS-terminating proxy.
+        if ($this->app->isProduction() || Domains::enabled()) {
+            Paginator::currentPathResolver(fn () => url()->current());
         }
 
         // Named rate limiters are not registered here because the API throttle

@@ -183,6 +183,11 @@ listen 127.0.0.1:{nginx_port}; server_name {host}; root "{site}"; index index.ht
 location ~ \\.php$ {{ return 418; }}
 location ~* \\.(css|js)$ {{ return 418; }}
 }}""")
+    # The three forwarded-header parameters that docs/SUBDOMAIN-DEPLOYMENT.md puts
+    # into the PHP location. Read from there, so the guide itself is tested.
+    forwarded_params = '\n    '.join(re.findall(r'^\s*(fastcgi_param HTTP_X_FORWARDED_\w+ \S+;)', (PROJECT / 'docs/SUBDOMAIN-DEPLOYMENT.md').read_text(), re.M))
+    expect(sorted(forwarded_params.split('\n    ')) == [f'fastcgi_param HTTP_X_FORWARDED_{name} $http_x_forwarded_{name.lower()};' for name in ('FOR', 'HOST', 'PROTO')],
+           'The deployment guide must configure exactly X-Forwarded-For, -Host and -Proto, each from its own request header')
     nginx_config = temp / "nginx.conf"
     tls_url = f'https://secure.test:{tls_port}'
     secure_mount = subprocess.run([PHP, '-r', generator, tls_url, str(app / 'public'), f'127.0.0.1:{fpm_port}'], cwd=app, check=True, capture_output=True, text=True).stdout
@@ -190,8 +195,22 @@ location ~* \\.(css|js)$ {{ return 418; }}
     fastcgi_param APP_URL "{tls_url}";
     fastcgi_param SESSION_PATH /;
     fastcgi_param SESSION_SECURE_COOKIE true;
-    fastcgi_param TRUSTED_PROXIES 127.0.0.1;''')
-    secure_backend = f'server {{ listen 127.0.0.1:{nginx_port}; server_name secure.test; {secure_mount} }}'
+    fastcgi_param TRUSTED_PROXIES 127.0.0.1;
+    {forwarded_params}''')
+    # Automatic header passing is switched off here, so only the explicit
+    # parameters can deliver the values to PHP-FPM.
+    header_probe = temp / 'forwarded-headers.php'
+    header_probe.write_text('<?php echo json_encode(array_map(fn ($name) => $_SERVER[$name] ?? null, array_combine($names = ["REMOTE_ADDR", "HTTP_HOST", "HTTP_X_FORWARDED_FOR", "HTTP_X_FORWARDED_HOST", "HTTP_X_FORWARDED_PROTO"], $names)));')
+    probe_mount = f'''location = /__forwarded_headers {{
+    fastcgi_pass 127.0.0.1:{fpm_port};
+    fastcgi_pass_request_headers off;
+    fastcgi_param SCRIPT_FILENAME "{header_probe}";
+    fastcgi_param REQUEST_METHOD $request_method;
+    fastcgi_param REMOTE_ADDR $remote_addr;
+    fastcgi_param HTTP_HOST $http_host;
+    {forwarded_params}
+}}'''
+    secure_backend = f'server {{ listen 127.0.0.1:{nginx_port}; server_name secure.test; {probe_mount} {secure_mount} }}'
     tls_front = f'''server {{
 listen 127.0.0.1:{tls_port} ssl;
 server_name secure.test;
@@ -202,6 +221,7 @@ location / {{
     proxy_set_header Host secure.test:{tls_port};
     proxy_set_header X-Forwarded-Proto https;
     proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Host $http_host;
 }}
 }}'''
     mime = Path(NGINX).resolve().parents[2] / "etc/nginx/mime.types"
@@ -398,6 +418,15 @@ SetHandler "proxy:fcgi://127.0.0.1:{fpm_port}"
             expect(secure_probe['secure'] is True, 'TLS proxy secure scheme')
             expect(secure_probe['login_url'] == tls_url + '/login', 'TLS proxy canonical HTTPS URL')
             expect('secure' in ' '.join(response.headers.get_all('Set-Cookie', [])).lower(), 'TLS proxy secure cookies')
+        if WEBSERVER == 'nginx':
+            forged = {'X-Forwarded-For': '192.0.2.1', 'X-Forwarded-Host': 'forged.test', 'X-Forwarded-Proto': 'http'}
+            header_request = urllib.request.Request(f'https://127.0.0.1:{tls_port}/__forwarded_headers', headers={'Host': f'secure.test:{tls_port}', **forged})
+            with secure_opener.open(header_request, timeout=10) as response:
+                received = json.loads(response.read())
+            expect(received == {
+                'REMOTE_ADDR': '127.0.0.1', 'HTTP_HOST': f'secure.test:{tls_port}', 'HTTP_X_FORWARDED_FOR': '127.0.0.1',
+                'HTTP_X_FORWARDED_HOST': f'secure.test:{tls_port}', 'HTTP_X_FORWARDED_PROTO': 'https',
+            }, f'The explicit fastcgi_param lines deliver the proxy headers and the original Host ({received})')
         status, headers, plain_probe = request(prefix + '/__upi_deployment_check', headers={'X-Forwarded-Proto': 'https'})
         expect(status == 200 and json.loads(plain_probe)['secure'] is False and not headers.get('Strict-Transport-Security'), 'Untrusted forwarded HTTPS is ignored')
         def browser_checks(phase, selected=None):

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Services\OrderService;
 use App\Services\WebhookHistoryService;
+use App\Support\Domains;
 use Illuminate\Http\Request;
 
 class OrderController extends Controller
@@ -130,12 +131,15 @@ class OrderController extends Controller
     // ── Authorization helpers ─────────────────────────────────────────────────
 
     /**
-     * View (read-only) access: merchant owner OR any admin.
+     * View (read-only) access: merchant owner OR any admin. With separate
+     * hosts, administrators read other merchants' orders on the ops portal,
+     * where access needs a confirmed password and is written to the audit log.
      */
     private function authorizeView(Request $request, Order $order): void
     {
         abort_unless(
-            $order->user_id === $request->user()->id || $request->user()->isAdmin(),
+            $order->user_id === $request->user()->id
+                || ($request->user()->isAdmin() && ! Domains::is(Domains::MERCHANT)),
             404
         );
     }

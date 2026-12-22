@@ -7,7 +7,9 @@
     $canRegister = (bool) config('auth.allow_registration', false);
     $supportEmail = config('app.support_email');
     $getStartedUrl = $canRegister ? route('register') : '#get-started';
-    $apiBase = url('/api/v1');
+    $apiBase = \App\Support\Domains::apiBase();
+    $apiPath = (string) parse_url($apiBase, PHP_URL_PATH);
+    $checkoutBase = \App\Support\Domains::checkoutBase();
 @endphp
 
 @push('head')
@@ -225,7 +227,7 @@
                 <div class="hidden md:block absolute top-6 left-[12.5%] right-[12.5%] h-px bg-gradient-to-r from-brand-200 via-sky-200 to-emerald-200" aria-hidden="true"></div>
                 @foreach ([
                     ['building', 'Connect your UPI account', 'Add a business UPI ID or connect Paytm PG / PhonePe PG credentials in the dashboard. Credentials are stored encrypted.'],
-                    ['plus', 'Create an order', 'Call POST /api/v1/orders from your backend, or create a payment link from the dashboard and share it.'],
+                    ['plus', 'Create an order', 'Call POST '.$apiPath.'/orders from your backend, or create a payment link from the dashboard and share it.'],
                     ['phone', 'Customer pays', 'The customer scans the dynamic QR or taps their UPI app. The exact amount and a unique reference are pre-filled.'],
                     ['check-circle', 'You get notified', 'Once the provider confirms the payment, the order is marked paid and a signed order.paid webhook is sent.'],
                 ] as [$icon, $title, $text])
@@ -357,7 +359,7 @@
             <div class="mt-14 rounded-2xl ring-1 ring-slate-200 shadow-pop overflow-hidden bg-white">
                 <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-200 bg-slate-50">
                     <span class="w-3 h-3 rounded-full bg-slate-300"></span><span class="w-3 h-3 rounded-full bg-slate-300"></span><span class="w-3 h-3 rounded-full bg-slate-300"></span>
-                    <span class="ml-3 truncate rounded-md bg-white ring-1 ring-slate-200 px-3 py-0.5 text-xs text-slate-500 font-mono">{{ preg_replace('#^https?://#', '', url('/dashboard')) }}</span>
+                    <span class="ml-3 truncate rounded-md bg-white ring-1 ring-slate-200 px-3 py-0.5 text-xs text-slate-500 font-mono">{{ preg_replace('#^https?://#', '', route('dashboard')) }}</span>
                 </div>
                 <div class="grid md:grid-cols-12">
                     <aside class="hidden md:block md:col-span-3 border-r border-slate-200 p-4 space-y-5 text-sm">
@@ -437,7 +439,7 @@
                 <div class="mt-10 overflow-hidden rounded-xl ring-1 ring-slate-200 bg-white">
                     <table class="min-w-full text-sm">
                         <tbody class="divide-y divide-slate-100">
-                            @foreach ([['POST', '/api/v1/orders', 'Create a payment order'], ['GET', '/api/v1/orders/{id}', 'Retrieve order status'], ['GET', '/api/v1/accounts', 'List your UPI accounts']] as [$m, $path, $desc])
+                            @foreach ([['POST', $apiPath.'/orders', 'Create a payment order'], ['GET', $apiPath.'/orders/{id}', 'Retrieve order status'], ['GET', $apiPath.'/accounts', 'List your UPI accounts']] as [$m, $path, $desc])
                                 <tr>
                                     <td class="px-4 py-3 w-16"><span @class(['rounded px-1.5 py-0.5 font-mono text-[11px] font-bold', 'bg-emerald-50 text-emerald-700' => $m === 'POST', 'bg-sky-50 text-sky-700' => $m === 'GET'])>{{ $m }}</span></td>
                                     <td class="px-4 py-3 font-mono text-[13px] text-slate-800">{{ $path }}</td>
@@ -469,7 +471,7 @@
     <span class="text-sky-300">"order_id"</span>: <span class="text-emerald-300">"ORD7K2M9XQ4B8N1L"</span>,
     <span class="text-sky-300">"amount"</span>: <span class="text-emerald-300">"1499.00"</span>,
     <span class="text-sky-300">"status"</span>: <span class="text-emerald-300">"pending"</span>,
-    <span class="text-sky-300">"payment_url"</span>: <span class="text-emerald-300">"{{ url('/pay') }}/ORD7K2…"</span>
+    <span class="text-sky-300">"payment_url"</span>: <span class="text-emerald-300">"{{ $checkoutBase }}/ORD7K2…"</span>
   }
 }</pre>
 <pre id="panel-webhook" role="tabpanel" aria-labelledby="tab-webhook" hidden class="p-5 text-[13px] leading-relaxed font-mono text-slate-300 overflow-x-auto"><span class="text-slate-500">// PHP — verify X-Signature: t=&lt;ts&gt;,v1=&lt;hmac&gt;</span>

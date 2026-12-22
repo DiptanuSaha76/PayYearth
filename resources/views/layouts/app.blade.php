@@ -3,6 +3,8 @@
 @section('body')
 @php
     $user = auth()->user();
+    $onOps = \App\Support\Domains::is(\App\Support\Domains::OPS);
+    $dashboardUrl = \App\Support\Domains::route('dashboard');
     $reviewCount = $user->orders()->where('status', \App\Models\Order::REVIEW)->count();
     $sections = [
         'Payments' => [
@@ -15,18 +17,26 @@
             ['docs', 'API Docs', 'book', 'docs'],
         ],
     ];
-    if ($user->isAdmin()) {
-        $sections['Admin'] = [
+    // With separate hosts, merchant pages and admin pages never share a menu.
+    if ($onOps) {
+        $sections = ['Account' => [['ops.password.change.show', 'Change password', 'key', 'ops.password.change*']]];
+    }
+    if ($user->isAdmin() && ! \App\Support\Domains::is(\App\Support\Domains::MERCHANT)) {
+        $adminSection = ['Admin' => [
             ['admin.merchants', 'Merchants', 'users', 'admin.merchants*'],
             ['admin.orders', 'All Orders', 'chart', 'admin.orders'],
             ['admin.transactions.index', 'Transaction Debugger', 'search', 'admin.transactions.*'],
-        ];
+        ]];
+        if ($onOps) {
+            array_unshift($adminSection['Admin'], ['ops.dashboard', 'Overview', 'home', 'ops.dashboard']);
+        }
+        $sections = $onOps ? $adminSection + $sections : $sections + $adminSection;
     }
 @endphp
 <div class="min-h-full">
     {{-- Mobile top bar --}}
     <div class="lg:hidden sticky top-0 z-30 flex items-center justify-between bg-white/90 backdrop-blur border-b border-slate-200 px-4 h-14">
-        <a href="{{ route('dashboard') }}"><x-logo /></a>
+        <a href="{{ $dashboardUrl }}"><x-logo /></a>
         <button type="button" data-sidebar-toggle class="btn btn-ghost p-2" aria-label="Open menu">
             <x-icon name="menu" class="w-6 h-6" />
         </button>
@@ -36,12 +46,14 @@
     {{-- Sidebar --}}
     <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 -translate-x-full lg:translate-x-0 transition-transform bg-white border-r border-slate-200 flex flex-col">
         <div class="h-16 flex items-center px-5 border-b border-slate-100">
-            <a href="{{ route('dashboard') }}"><x-logo /></a>
+            <a href="{{ $dashboardUrl }}"><x-logo /></a>
         </div>
 
+        @unless ($onOps)
         <div class="px-3 pt-4">
             <a href="{{ route('orders.create') }}" class="btn btn-primary w-full"><x-icon name="plus" class="w-4 h-4" /> New payment link</a>
         </div>
+        @endunless
 
         <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-6">
             @foreach ($sections as $heading => $items)
@@ -74,7 +86,7 @@
                     <div class="text-sm font-semibold text-slate-900 truncate">{{ $user->displayName() }}</div>
                     <div class="text-xs text-slate-500 truncate">{{ $user->email }}</div>
                 </div>
-                <form method="POST" action="{{ route('logout') }}">@csrf
+                <form method="POST" action="{{ \App\Support\Domains::route('logout') }}">@csrf
                     <button class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Log out" aria-label="Log out"><x-icon name="logout" class="w-5 h-5" /></button>
                 </form>
             </div>

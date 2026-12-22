@@ -2,6 +2,8 @@
 
 This guide deploys PayYearth from source on a single Ubuntu 22.04/24.04 VPS with Nginx, PHP-FPM, MySQL, a queue worker and the Laravel scheduler. It uses the command line end to end, so you do **not** need the browser installer. (If you prefer the browser wizard, see [VPS.md](VPS.md) and [INSTALLATION.md](INSTALLATION.md).)
 
+To give the API, merchant dashboard, operations, checkout and documentation their own hostnames, first deploy with this guide, then follow [SUBDOMAIN-DEPLOYMENT.md](SUBDOMAIN-DEPLOYMENT.md).
+
 Replace `pay.example.com`, `/var/www/payyearth` and the database credentials with your own values throughout.
 
 ---
@@ -87,7 +89,10 @@ Edit `.env` and set at least:
 | `QUEUE_CONNECTION` | `database` (or `redis`) |
 | `CACHE_STORE` / `CACHE_LIMITER` | `database` (or `redis`) — must be shared by all workers |
 | `GATEWAY_VERIFICATION_NODE_ID` | a unique, stable name for this host, e.g. `pay-prod-1` |
-| `TRUSTED_PROXIES` | IPs/CIDRs of your load balancer or CDN, if any. Never `*` |
+| `TRUSTED_PROXIES` | Exact addresses of the proxies that connect to this server; empty if there are none. Never `*`. **On AIC Cloud (yrtpay.in): `10.10.10.1`, but only in stage 3 of [SUBDOMAIN-DEPLOYMENT.md](SUBDOMAIN-DEPLOYMENT.md#5-stage-3-switch-on)**. Behind an HTTPS proxy this setting turns on HSTS for one year for the domain and all its subdomains, so every certificate must be verified first |
+| `PAYYEARTH_*_DOMAIN` | leave all empty, or set all seven ([SUBDOMAIN-DEPLOYMENT.md](SUBDOMAIN-DEPLOYMENT.md)) |
+| `PAYYEARTH_CORS_ALLOWED_ORIGINS` | empty: no website may call the API from a browser (**breaking change**; earlier releases allowed all). Exact, individually reviewed origins only; `*` is refused. API secrets never belong in browser code |
+| `SESSION_DOMAIN` | `null`. Never the parent domain |
 | `ALLOW_REGISTRATION` | `false` unless you intentionally want public sign-up |
 | `GATEWAY_ENABLE_PAYTM_BUSINESS` | `false` unless you accept the risks in [PAYMENT-PROVIDERS.md](PAYMENT-PROVIDERS.md) |
 | `SUPPORT_EMAIL` | optional public onboarding address shown on the homepage |
@@ -120,11 +125,15 @@ Public files are served from `storage/app/public` through the application's `/st
 Run after every deployment or `.env` change:
 
 ```bash
+php artisan route:clear
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 php artisan event:cache
+php artisan payyearth:domains    # confirms that configuration and routes agree
 ```
+
+Production reads only the cached configuration: a change in `.env`, including `TRUSTED_PROXIES`, has no effect until `config:cache` has run and PHP-FPM has picked it up (`sudo systemctl reload php8.3-fpm`). Routes contain the portal hostnames, so always rebuild the configuration and route caches together. If they disagree the application answers 503 instead of serving pages on the wrong host.
 
 ## 8. Nginx with HTTPS
 
@@ -185,6 +194,16 @@ sudo certbot --nginx -d pay.example.com
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
+**Behind AIC Cloud** TLS ends at AIC, and PayYearth's server block is a single plain-HTTP listener on port 8080 without the certificate lines or Certbot. Keep the locations above and add these lines to the PHP location:
+
+```nginx
+        fastcgi_param HTTP_X_FORWARDED_FOR $http_x_forwarded_for;
+        fastcgi_param HTTP_X_FORWARDED_PROTO $http_x_forwarded_proto;
+        fastcgi_param HTTP_X_FORWARDED_HOST $http_x_forwarded_host;
+```
+
+Never replace them with fixed values, and never override `REMOTE_ADDR` or `HTTP_HOST`. Details: [SUBDOMAIN-DEPLOYMENT.md](SUBDOMAIN-DEPLOYMENT.md#forwarded-headers-and-php-fpm).
+
 For subdirectory installs (`https://example.com/payments`) follow [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## 9. Queue worker (Supervisor)
@@ -231,7 +250,7 @@ git pull
 composer install --no-dev --prefer-dist --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
-php artisan config:cache && php artisan route:cache && php artisan view:cache
+php artisan route:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
 php artisan queue:restart
 php artisan up
 ```
@@ -247,6 +266,7 @@ php artisan up
 
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, HTTPS-only `APP_URL`
 - [ ] Nginx serves only `public/`; `https://pay.example.com/.env` and `/storage/logs/laravel.log` return 404
+- [ ] Behind a proxy: certificates of the domain and all its subdomains verified, then `TRUSTED_PROXIES` set to its exact address; the HTTPS site sends `Strict-Transport-Security`
 - [ ] Queue worker running; cron installed and executing
 - [ ] Strong administrator password; installer locked (`storage/installed` exists)
 - [ ] Provider credentials tested in **sandbox**, then real low-value live payments tested end to end with each UPI app you support

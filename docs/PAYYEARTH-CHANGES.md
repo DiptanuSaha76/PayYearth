@@ -119,3 +119,22 @@ The same commit also tracked `vendor/composer/*` metadata from a development ins
 - Workflow: runs `tests/Release/package-discovery-regression.sh` before packaging, also runs on pull requests to `main` (publishing stays main/tag-only), checks that the `main` archive has no generated manifests and production-only `vendor/` metadata, and no longer copies `packages.php` back into `main`.
 - `tests/Hosting/check_package.py`: release ZIPs must contain a dev-provider-free `packages.php` and no other cache files; Git archives must contain none; `vendor/composer/installed.json` must be a production install with no dev package directories.
 - `league/commonmark` 2.10.15 → 2.11.1 (targeted `composer update league/commonmark`): advisory PKSA-pfdn-kcbw-n4m7, published 22 Dec 2026, made `composer audit` fail (CI security-audit step). PayYearth does not render Markdown itself; Laravel's `Str::markdown()` uses this package. No other locked package changed.
+
+---
+
+# Separate hostnames per portal (Dec 2026)
+
+**BREAKING CHANGE: the API can no longer be called from browsers by default.** Earlier releases sent `Access-Control-Allow-Origin: *` on `/api/*`, the framework's default. This release sends no CORS headers, in single-host mode too. Server-to-server integrations are not affected. A browser-based integration must move its API calls to a server, because an API secret in browser code is readable by everyone. Only an individually reviewed integration that exposes no secret may be allowed, by its exact origin in `PAYYEARTH_CORS_ALLOWED_ORIGINS`. `*` and partial wildcards stop the application.
+
+**HSTS.** Setting `TRUSTED_PROXIES` behind an HTTPS proxy activates the existing `Strict-Transport-Security: max-age=31536000; includeSubDomains` header: HTTPS only, for one year, for the domain and every subdomain. Verify all certificates first.
+
+One application can serve the public site, API, merchant dashboard, operations, checkout and documentation on their own hostnames. Runbook: [SUBDOMAIN-DEPLOYMENT.md](SUBDOMAIN-DEPLOYMENT.md).
+
+- **Opt-in.** With the `PAYYEARTH_*_DOMAIN` values empty the route table is identical to the previous release (72 routes; same methods, URIs, names and middleware).
+- **New:** `config/domains.php`, `config/cors.php`, `App\Support\Domains`, `EnforcePortalHost` middleware, `php artisan payyearth:domains`, operations overview page, `routes/api_v1.php` (moved from `routes/api.php`, unchanged) and `routes/legacy.php`.
+- **Route names** are all kept. The operations portal adds `ops.login`, `ops.logout`, `ops.dashboard`, `ops.password.confirm`, `ops.password.change` and `ops.password.change.show`.
+- **Changed in both modes:** CORS as described above; pagination links in production use https behind a TLS-terminating proxy; the Guzzle example in the API reference used a `base_uri` that dropped `/api/v1`.
+- **Trusted proxy.** `TrustConfiguredProxies` now also trusts `X-Forwarded-Host`, still only from the addresses in `TRUSTED_PROXIES` (production: `10.10.10.1`, confirmed by AIC). It runs before `EnforcePortalHost`, which requires the value to agree with `Host`. In single-host mode a differing value is discarded, so behaviour is as before.
+- **Route cache check.** The cached routes record all seven origins they were built for. If any hostname changes and only the configuration cache is rebuilt, every request gets a 503 until `route:cache` has run.
+- **Trusted hosts.** Laravel's `TrustHosts` is enabled with exactly the configured hostnames and without subdomains. It has no effect in single-host mode.
+- **Unchanged:** payment verification, provider integrations, webhook signatures, CSRF exceptions, proxy address validation, the database schema and all dependencies.

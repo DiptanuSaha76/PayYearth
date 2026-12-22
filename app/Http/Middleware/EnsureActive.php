@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Domains;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,7 @@ class EnsureActive
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['email' => 'Your account has been disabled.']);
+            return redirect()->to(Domains::route('login'))->withErrors(['email' => 'Your account has been disabled.']);
         }
 
         return $next($request);

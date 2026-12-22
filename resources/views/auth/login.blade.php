@@ -1,9 +1,10 @@
 @extends('layouts.guest')
-@section('title', 'Welcome back')
-@section('subtitle', 'Log in to your merchant dashboard.')
+@php $onOps = \App\Support\Domains::is(\App\Support\Domains::OPS); @endphp
+@section('title', $onOps ? 'Operations sign-in' : 'Welcome back')
+@section('subtitle', $onOps ? 'Administrators only.' : 'Log in to your merchant dashboard.')
 
 @section('content')
-<form method="POST" action="{{ route('login') }}">
+<form method="POST" action="{{ \App\Support\Domains::route('login') }}">
     @csrf
     <div class="mb-5">
         <label for="f-email" class="label">Email</label>
@@ -18,7 +19,7 @@
     </label>
     <button class="btn btn-primary w-full py-2.5">Log in <x-icon name="arrow-right" class="w-4 h-4" /></button>
 </form>
-@if (config('auth.allow_registration', false))
+@if (config('auth.allow_registration', false) && ! $onOps)
     <p class="text-sm text-center text-slate-500 mt-8">New to {{ config('app.name') }}? <a href="{{ route('register') }}" class="font-semibold text-brand-600 hover:text-brand-700">Create a free account</a></p>
 @endif
 @endsection

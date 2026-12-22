@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Domains;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -41,6 +42,6 @@ class ConfirmPasswordController extends Controller
         // fixation attacks that could grant an attacker confirmed-password state.
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        return Domains::intended($request);
     }
 }

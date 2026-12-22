@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Domains;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
@@ -39,7 +40,7 @@ class ChangePasswordController extends Controller
         // Regenerate current session token to bind it to the new password hash.
         $request->session()->regenerate();
 
-        return redirect()->route('settings')
+        return redirect()->route(Domains::is(Domains::OPS) ? 'ops.dashboard' : 'settings')
             ->with('status', 'Password changed. All other sessions have been signed out.');
     }
 
